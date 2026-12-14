@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light;
+
+  --color-background: #f3f5f9;
+  --color-surface: #fff;
+  --color-text: #172033;
+  --color-text-muted: #536078;
+  --color-primary: #315eb5;
+  --color-border: #6b7890;
+  --color-border-subtle: #e0e5ee;
+  --color-disabled-background: #e0e5ee;
+  --color-disabled-text: #4a5870;
+  --color-shadow: rgb(23 32 51 / 8%);
+  --font-family-base: system-ui, sans-serif;
+  --font-size-base: 1rem;
+  --font-size-small: 0.875rem;
+  --font-size-title: 1.875rem;
+  --font-weight-medium: 600;
+  --font-weight-bold: 700;
+  --space-small: 0.5rem;
+  --space-control-vertical: 0.625rem;
+  --space-control-horizontal: 0.75rem;
+  --space-medium: 1.25rem;
+  --space-large: 1.5rem;
+  --space-extra-large: 2rem;
+  --radius-control: 0.375rem;
+  --radius-panel: 0.75rem;
+  --control-height: 2.75rem;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-background: #101725;
+  --color-surface: #1d293b;
+  --color-text: #f1f5f9;
+  --color-text-muted: #c1ccda;
+  --color-primary: #a9c7ff;
+  --color-border: #8292a8;
+  --color-border-subtle: #506078;
+  --color-disabled-background: #3a4b63;
+  --color-disabled-text: #d3dce8;
+  --color-shadow: rgb(0 0 0 / 30%);
+}

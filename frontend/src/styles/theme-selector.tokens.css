@@ -1,0 +1,7 @@
+.theme-selector {
+  --theme-selector-color: var(--color-text);
+  --theme-selector-background: var(--color-surface);
+  --theme-selector-border: var(--color-border);
+  --theme-selector-focus: var(--color-primary);
+  --theme-selector-warning: var(--color-text-muted);
+}

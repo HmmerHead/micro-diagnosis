@@ -1,0 +1,18 @@
+.login {
+  --login-max-width: 27rem;
+  --login-padding: var(--space-extra-large);
+  --login-background: var(--color-surface);
+  --login-border: var(--color-border-subtle);
+  --login-brand-color: var(--color-primary);
+  --login-muted-color: var(--color-text-muted);
+  --login-input-border: var(--color-border);
+  --login-disabled-background: var(--color-disabled-background);
+  --login-disabled-text: var(--color-disabled-text);
+  --login-shadow: 0 1rem 2.5rem var(--color-shadow);
+}
+
+@media (width <= 30rem) {
+  .login {
+    --login-padding: var(--space-large);
+  }
+}

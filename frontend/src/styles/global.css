@@ -1,0 +1,38 @@
+:root {
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  background: var(--color-background);
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 20rem;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  padding: var(--space-large);
+}
+
+.app-header {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.app-main {
+  display: grid;
+  place-items: center;
+}

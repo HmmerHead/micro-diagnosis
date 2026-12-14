@@ -1,0 +1,72 @@
+.login {
+  width: 100%;
+  max-width: var(--login-max-width);
+  padding: var(--login-padding);
+  background: var(--login-background);
+  border: 1px solid var(--login-border);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--login-shadow);
+}
+
+.login-brand {
+  color: var(--login-brand-color);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.login h1 {
+  margin: var(--space-large) 0 var(--space-small);
+  font-size: var(--font-size-title);
+}
+
+.login-intro {
+  margin: 0;
+  color: var(--login-muted-color);
+}
+
+.login-form {
+  display: grid;
+  gap: var(--space-medium);
+  margin-top: var(--space-extra-large);
+}
+
+.login-field {
+  display: grid;
+  gap: var(--space-small);
+}
+
+.login-field label {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.login-field input {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-control-vertical) var(--space-control-horizontal);
+  color: inherit;
+  background: var(--login-background);
+  border: 1px solid var(--login-input-border);
+  border-radius: var(--radius-control);
+}
+
+.login-field input:focus-visible {
+  outline: 2px solid var(--login-brand-color);
+  outline-offset: 2px;
+}
+
+.login-form button {
+  min-height: var(--control-height);
+  color: var(--login-disabled-text);
+  cursor: not-allowed;
+  background: var(--login-disabled-background);
+  border: 0;
+  border-radius: var(--radius-control);
+  font-weight: var(--font-weight-medium);
+}
+
+.login-notice {
+  margin: calc(-1 * var(--space-small)) 0 0;
+  color: var(--login-muted-color);
+  font-size: var(--font-size-small);
+}

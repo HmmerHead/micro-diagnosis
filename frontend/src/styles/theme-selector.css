@@ -1,0 +1,29 @@
+.theme-selector {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-small);
+}
+
+.theme-selector button {
+  min-height: var(--control-height);
+  padding: var(--space-control-vertical) var(--space-control-horizontal);
+  color: var(--theme-selector-color);
+  cursor: pointer;
+  background: var(--theme-selector-background);
+  border: 1px solid var(--theme-selector-border);
+  border-radius: var(--radius-control);
+  font-weight: var(--font-weight-medium);
+}
+
+.theme-selector button:focus-visible {
+  outline: 2px solid var(--theme-selector-focus);
+  outline-offset: 2px;
+}
+
+.theme-selector p {
+  max-width: 25rem;
+  margin: 0;
+  color: var(--theme-selector-warning);
+  font-size: var(--font-size-small);
+  text-align: right;
+}
