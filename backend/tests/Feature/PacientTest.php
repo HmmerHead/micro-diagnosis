@@ -15,13 +15,13 @@ class PacientTest extends TestCase
         $firstPacient = Pacient::factory()->create(['name' => 'Ana Souza']);
         Pacient::factory()->create(['name' => 'Bruno Lima']);
 
-        $this->getJson('/api/v1/people')
+        $this->getJson('/api/v1/pacients')
             ->assertOk()
             ->assertJsonCount(2)
             ->assertJsonPath('0.id', $firstPacient->id)
             ->assertJsonPath('0.name', 'Ana Souza');
 
-        $this->getJson("/api/v1/people/{$firstPacient->id}")
+        $this->getJson("/api/v1/pacients/{$firstPacient->id}")
             ->assertOk()
             ->assertJsonPath('id', $firstPacient->id)
             ->assertJsonPath('name', 'Ana Souza');
@@ -29,7 +29,7 @@ class PacientTest extends TestCase
 
     public function test_a_pacient_can_be_created(): void
     {
-        $this->postJson('/api/v1/people', [
+        $this->postJson('/api/v1/pacients', [
             'name' => 'Carla Mendes',
             'age' => 27,
             'observation' => 'Primeiro atendimento.',
@@ -39,7 +39,7 @@ class PacientTest extends TestCase
             ->assertJsonPath('age', 27)
             ->assertJsonPath('observation', 'Primeiro atendimento.');
 
-        $this->assertDatabaseHas('people', [
+        $this->assertDatabaseHas('pacients', [
             'name' => 'Carla Mendes',
             'age' => 27,
             'observation' => 'Primeiro atendimento.',
@@ -48,7 +48,7 @@ class PacientTest extends TestCase
 
     public function test_pacient_creation_validates_required_and_bounded_fields(): void
     {
-        $this->postJson('/api/v1/people', [
+        $this->postJson('/api/v1/pacients', [
             'name' => '',
             'age' => 151,
         ])
@@ -64,27 +64,27 @@ class PacientTest extends TestCase
             'observation' => null,
         ]);
 
-        $this->patchJson("/api/v1/people/{$pacient->id}", ['age' => 35])
+        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['age' => 35])
             ->assertOk()
             ->assertJsonPath('name', 'Ana Souza')
             ->assertJsonPath('age', 35);
 
-        $this->assertDatabaseHas('people', ['id' => $pacient->id, 'age' => 35]);
+        $this->assertDatabaseHas('pacients', ['id' => $pacient->id, 'age' => 35]);
     }
 
     public function test_a_pacient_can_be_deleted(): void
     {
         $pacient = Pacient::factory()->create();
 
-        $this->deleteJson("/api/v1/people/{$pacient->id}")
+        $this->deleteJson("/api/v1/pacients/{$pacient->id}")
             ->assertNoContent();
 
-        $this->assertDatabaseMissing('people', ['id' => $pacient->id]);
+        $this->assertDatabaseMissing('pacients', ['id' => $pacient->id]);
     }
 
     public function test_missing_pacients_return_not_found(): void
     {
-        $this->getJson('/api/v1/people/999')
+        $this->getJson('/api/v1/pacients/999')
             ->assertNotFound();
     }
 }

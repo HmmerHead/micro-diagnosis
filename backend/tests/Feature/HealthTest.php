@@ -15,8 +15,8 @@ class HealthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('openapi', '3.1.2')
             ->assertJsonPath('paths./health.get.operationId', 'health.check')
-            ->assertJsonPath('paths./people.get.operationId', 'people.list')
-            ->assertJsonPath('paths./people.post.operationId', 'people.create');
+            ->assertJsonPath('paths./pacients.get.operationId', 'pacients.list')
+            ->assertJsonPath('paths./pacients.post.operationId', 'pacients.create');
     }
 
     public function test_health_endpoint_returns_json_without_a_database(): void

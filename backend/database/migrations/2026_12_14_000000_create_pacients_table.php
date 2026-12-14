@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('people', function (Blueprint $table): void {
+        Schema::create('pacients', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
             $table->unsignedSmallInteger('age');
@@ -19,6 +19,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('people');
+        Schema::dropIfExists('pacients');
     }
 };

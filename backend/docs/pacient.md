@@ -15,8 +15,8 @@ sob a versão `v1`.
 | `observation` | texto ou nulo | Opcional |
 | `created_at`, `updated_at` | data/hora | Gerenciados pelo Laravel |
 
-A tabela `people` é criada pela migration
-`database/migrations/2026_12_14_000000_create_people_table.php`. O factory
+A tabela `pacients` é criada pela migration
+`database/migrations/2026_12_14_000000_create_pacients_table.php`. O factory
 gera pacientes para testes e o `PacientSeeder`, chamado pelo `DatabaseSeeder`,
 inclui três exemplos. Execute `php artisan migrate --seed` para criar o esquema
 e carregar os dados.
@@ -28,16 +28,16 @@ automaticamente pelo Laravel.
 
 | Método | Caminho | Ação | Resposta |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/people` | Lista os pacientes em ordem de ID | `200 OK`, array |
-| `POST` | `/api/v1/people` | Cadastra um paciente | `201 Created`, objeto |
-| `GET` | `/api/v1/people/{id}` | Consulta um paciente | `200 OK`, objeto |
-| `PUT`, `PATCH` | `/api/v1/people/{id}` | Atualiza os campos enviados | `200 OK`, objeto atualizado |
-| `DELETE` | `/api/v1/people/{id}` | Remove um paciente | `204 No Content` |
+| `GET` | `/api/v1/pacients` | Lista os pacientes em ordem de ID | `200 OK`, array |
+| `POST` | `/api/v1/pacients` | Cadastra um paciente | `201 Created`, objeto |
+| `GET` | `/api/v1/pacients/{id}` | Consulta um paciente | `200 OK`, objeto |
+| `PUT`, `PATCH` | `/api/v1/pacients/{id}` | Atualiza os campos enviados | `200 OK`, objeto atualizado |
+| `DELETE` | `/api/v1/pacients/{id}` | Remove um paciente | `204 No Content` |
 
 Exemplo de cadastro:
 
 ```sh
-curl -X POST http://localhost:8000/api/v1/people \
+curl -X POST http://localhost:8000/api/v1/pacients \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json' \
   -d '{"name":"Ana Souza","age":34,"observation":"Retorno agendado."}'

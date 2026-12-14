@@ -101,15 +101,15 @@ preservar os contratos das versões existentes.
 | Método | Caminho | Resposta |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | `200`, `{"status":"ok"}` |
-| `GET` | `/api/v1/people` | `200`, lista de pacientes |
-| `POST` | `/api/v1/people` | `201`, paciente cadastrado |
-| `GET` | `/api/v1/people/{id}` | `200`, paciente |
-| `PUT`/`PATCH` | `/api/v1/people/{id}` | `200`, paciente atualizado |
-| `DELETE` | `/api/v1/people/{id}` | `204`, sem conteúdo |
+| `GET` | `/api/v1/pacients` | `200`, lista de pacientes |
+| `POST` | `/api/v1/pacients` | `201`, paciente cadastrado |
+| `GET` | `/api/v1/pacients/{id}` | `200`, paciente |
+| `PUT`/`PATCH` | `/api/v1/pacients/{id}` | `200`, paciente atualizado |
+| `DELETE` | `/api/v1/pacients/{id}` | `204`, sem conteúdo |
 
 ```sh
 curl http://localhost:8000/api/v1/health
-curl http://localhost:8000/api/v1/people
+curl http://localhost:8000/api/v1/pacients
 ```
 
 O endpoint de saúde é uma verificação de liveness: confirma que o processo

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 class Pacient extends Model
 {
     /** Nome da tabela usada pela entidade Pacient. */
-    protected $table = 'people';
+    protected $table = 'pacients';
 
     /** @use HasFactory<PacientFactory> */
     use HasFactory;

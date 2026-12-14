@@ -54,11 +54,11 @@ alcançável pelo host. Não reutilize em produção a senha do arquivo de exemp
 | Método | Caminho | Comportamento |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | Retorna `200` e `{"status":"ok"}` |
-| `GET` | `/api/v1/people` | Lista pacientes |
-| `POST` | `/api/v1/people` | Cria paciente |
-| `GET` | `/api/v1/people/{id}` | Consulta paciente |
-| `PUT`/`PATCH` | `/api/v1/people/{id}` | Atualiza paciente |
-| `DELETE` | `/api/v1/people/{id}` | Remove paciente |
+| `GET` | `/api/v1/pacients` | Lista pacientes |
+| `POST` | `/api/v1/pacients` | Cria paciente |
+| `GET` | `/api/v1/pacients/{id}` | Consulta paciente |
+| `PUT`/`PATCH` | `/api/v1/pacients/{id}` | Atualiza paciente |
+| `DELETE` | `/api/v1/pacients/{id}` | Remove paciente |
 
 O health check é um teste de liveness e não verifica PostgreSQL ou outras
 dependências. Consulte [`docs/pacient.md`](docs/pacient.md) para validações,

@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class UpdatePacientRequest extends FormRequest
 {
     /**
-     * Regras do payload usado ao atualizar parcialmente uma pessoa.
+     * Regras do payload usado ao atualizar parcialmente um paciente.
      *
      * @return array<string, array<int, string>>
      */

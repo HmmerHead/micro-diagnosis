@@ -7,7 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class StorePacientRequest extends FormRequest
 {
     /**
-     * Regras do payload usado ao cadastrar uma pessoa.
+     * Regras do payload usado ao cadastrar um paciente.
      *
      * @return array<string, array<int, string>>
      */
