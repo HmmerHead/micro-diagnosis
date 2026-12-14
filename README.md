@@ -35,12 +35,20 @@ Os testes do backend usam SQLite em memória para isolamento; a aplicação exec
 | Método | Caminho | Resposta | Autenticação |
 | --- | --- | --- | --- |
 | GET | `/api/v1/health` | `200 OK`, `{"status":"ok"}` | Nenhuma |
+| GET | `/api/v1/people` | `200 OK`, lista de pessoas | Nenhuma |
+| POST | `/api/v1/people` | `201 Created`, pessoa cadastrada | Nenhuma |
+| GET | `/api/v1/people/{id}` | `200 OK`, pessoa | Nenhuma |
+| PUT/PATCH | `/api/v1/people/{id}` | `200 OK`, pessoa atualizada | Nenhuma |
+| DELETE | `/api/v1/people/{id}` | `204 No Content` | Nenhuma |
 
 ```sh
 curl http://localhost:8000/api/v1/health
 ```
 
 Este endpoint verifica que a aplicação responde; não verifica a conexão com o banco ou outros serviços.
+
+A documentação dos campos, validações, exemplos e respostas da entidade está
+em [`backend/docs/person.md`](backend/docs/person.md).
 
 ## Estrutura e arquitetura
 

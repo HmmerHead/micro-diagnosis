@@ -28,6 +28,10 @@ password, and configure the database before running `php artisan migrate`.
 frontend can use an API base URL pointing to the backend origin and request
 `/api/v1/health`.
 
+The Person CRUD API is documented in [`docs/person.md`](docs/person.md).
+Run `php artisan migrate --seed` to create the `people` table and load example
+records.
+
 CORS defaults to `http://localhost:5173`; set `FRONTEND_ORIGINS` to a
 comma-separated list of exact frontend origins (including scheme and port).
 Cookie credentials are disabled; only explicitly listed origins are allowed.
