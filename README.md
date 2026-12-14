@@ -61,6 +61,11 @@ Este endpoint verifica que a aplicação responde; não verifica a conexão com 
 A documentação dos campos, validações, exemplos e respostas da entidade está
 em [`backend/docs/person.md`](backend/docs/person.md).
 
+No ambiente local, a documentação interativa das rotas públicas é gerada pelo
+Dedoc Scramble em <http://localhost:8000/docs/api>. A especificação OpenAPI
+fica em <http://localhost:8000/docs/api.json>. Novas classes e rotas da API
+devem seguir o padrão registrado em [`backend/AGENTS.md`](backend/AGENTS.md).
+
 ## Estrutura e arquitetura
 
 - `backend/`: aplicação Laravel, com dependências e testes próprios.

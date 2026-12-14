@@ -2,10 +2,23 @@
 
 namespace Tests\Feature;
 
+use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Tests\TestCase;
 
 class HealthTest extends TestCase
 {
+    public function test_openapi_document_contains_public_v1_routes(): void
+    {
+        $this->withoutMiddleware(RestrictedDocsAccess::class);
+
+        $this->getJson('/docs/api.json')
+            ->assertOk()
+            ->assertJsonPath('openapi', '3.1.2')
+            ->assertJsonPath('paths./health.get.operationId', 'health.check')
+            ->assertJsonPath('paths./people.get.operationId', 'people.list')
+            ->assertJsonPath('paths./people.post.operationId', 'people.create');
+    }
+
     public function test_health_endpoint_returns_json_without_a_database(): void
     {
         $this->getJson('/api/v1/health')

@@ -26,6 +26,22 @@ no ambiente da aplicação; os testes de backend usam SQLite em memória.
   internos de outros módulos.
 - Preserve as versões existentes da API. Novas rotas públicas devem ficar sob
   a versão correspondente em `routes/api.php`.
+- Rotas públicas são documentadas com Dedoc Scramble. Adicione
+  `Dedoc\Scramble\Attributes\Group` na classe do controller com o nome da
+  capacidade; use `Endpoint` em cada método com `operationId`, título e
+  descrição quando o comportamento não estiver claro. Use `Response` para
+  códigos ou conteúdos que não possam ser inferidos pelo tipo de retorno.
+- Regras de entrada devem continuar em Form Requests dedicadas. Descreva os
+  campos e suas regras por meio de PHPDoc/Form Request; não duplique o
+  contrato em comentários de controller. Preserve nomes estáveis de
+  `operationId` e não reutilize um identificador em outra operação.
+- A documentação pública fica limitada a `/api/v1` pela configuração
+  `config/scramble.php`. Em produção ela é protegida pelo gate
+  `viewApiDocs`; no ambiente local a rota e a especificação ficam disponíveis
+  em `/docs/api` e `/docs/api.json`.
+- Ao criar ou alterar rotas, adicione ou atualize testes que verifiquem o
+  contrato HTTP e a presença dos novos caminhos/códigos na especificação
+  OpenAPI. Execute `php artisan test` e `php artisan scramble:analyze`.
 - O endpoint `/api/v1/health` é um teste de liveness; não verifica banco de
   dados nem disponibilidade de dependências.
 - O CORS é configurado por origens explícitas; `FRONTEND_ORIGINS` aceita uma
