@@ -1,6 +1,9 @@
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${DB_EXPOSE_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${DB_DATABASE:?Set DB_DATABASE in .env}
       POSTGRES_USER: ${DB_USERNAME:?Set DB_USERNAME in .env}
@@ -17,27 +20,40 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
+    restart: unless-stopped
+    env_file: ${APP_ENV_FILE:-.env}
+    environment:
+      DB_HOST: db
+      DB_CONNECTION: pgsql
     volumes:
-      - ./backend:/app
-      - ./.env:/app/.env
-      - backend_vendor:/app/vendor
-    ports:
-      - "127.0.0.1:8000:8000"
+      - backend_storage:/app/storage
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
-  frontend:
+  nginx:
     build:
       context: .
       dockerfile: Dockerfile.frontend
-    volumes:
-      - ./frontend:/app
-      - frontend_modules:/app/node_modules
+    restart: unless-stopped
     ports:
-      - "127.0.0.1:5173:5173"
+      - "127.0.0.1:${WEB_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/api/v1/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
 volumes:
   postgres_data:
+  backend_storage:
   backend_vendor:
   frontend_modules:

@@ -15,6 +15,10 @@ class HealthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('openapi', '3.1.2')
             ->assertJsonPath('paths./health.get.operationId', 'health.check')
+            ->assertJsonPath('paths./auth/csrf.get.operationId', 'auth.csrf')
+            ->assertJsonPath('paths./auth/login.post.operationId', 'auth.login')
+            ->assertJsonPath('paths./auth/user.get.operationId', 'auth.user')
+            ->assertJsonPath('paths./auth/logout.post.operationId', 'auth.logout')
             ->assertJsonPath('paths./pacients.get.operationId', 'pacients.list')
             ->assertJsonPath('paths./pacients.post.operationId', 'pacients.create');
     }

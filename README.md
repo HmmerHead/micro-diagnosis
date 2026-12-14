@@ -7,51 +7,85 @@ Micro Diagnosis é uma aplicação web composta por:
 - PostgreSQL 17 para o ambiente da aplicação;
 - SQLite em memória nos testes do backend.
 
-O frontend e o backend são processos independentes. Eles se comunicam
-exclusivamente por HTTP e podem ser executados ou validados separadamente.
+O Nginx serve o frontend compilado e encaminha a API ao Laravel via PHP-FPM;
+o backend acessa o PostgreSQL pela rede interna do Compose.
 
 ## Início rápido com Docker
 
 Pré-requisitos: Docker e Docker Compose.
 
-Na raiz do projeto:
+Na raiz do projeto, para uma instalação nova:
 
 ```sh
 cp backend/.env.example .env
-docker compose up -d --build
-docker compose run --rm backend php artisan key:generate
-docker compose run --rm backend php artisan migrate --seed
-docker compose restart backend
+docker compose build
+docker compose run --rm --no-deps backend php artisan key:generate --show
 ```
 
-O primeiro `docker compose up` pode criar o banco antes do backend gerar a chave.
-Os comandos seguintes completam a configuração inicial.
+Copie a chave gerada para `APP_KEY` no `.env`, restrinja o arquivo com
+`chmod 600 .env` e configure as credenciais do banco. Em seguida:
+
+```sh
+docker compose up -d db backend
+docker compose exec backend php artisan migrate --force
+docker compose exec backend php artisan user:manage admin@example.com
+docker compose up -d nginx
+```
+
+O comando de usuário solicita senha e perfil interativamente. Não execute
+seeders de demonstração em produção. Não gere outra chave para uma instalação
+existente: mantenha a chave original e faça backup.
+
+Para atualizar um ambiente já existente, faça backup e revise os usuários antes
+de aplicar migrations: a migration de perfis atribui administrador às contas
+existentes e desativa a conta de exemplo. A configuração mantém o volume
+`postgres_data` existente. Arquivos anteriormente guardados em
+`backend/storage/app` não são copiados automaticamente para o novo volume
+`backend_storage`: faça backup e migre-os antes de remover o ambiente antigo.
+Depois de atualizar as imagens, aplique as migrations explicitamente e suba o
+Nginx com os mesmos comandos acima.
+
+Ao substituir a pilha antiga, revise os containers órfãos do projeto e use
+`docker compose up -d --build --remove-orphans` para remover o antigo serviço
+frontend que ocupava a porta 5173.
+
+Se houver arquivos a migrar, após iniciar o novo backend e verificar o backup:
+
+```sh
+docker cp backend/storage/app/. "$(docker compose ps -q backend):/app/storage/app/"
+docker compose exec --user root backend chown -R www-data:www-data /app/storage/app
+```
+
+O comando de cópia pode sobrescrever arquivos já existentes no volume: revise
+o destino antes de executá-lo.
 
 | Serviço | Endereço local |
 | --- | --- |
-| Frontend | <http://localhost:5173> |
-| Backend/API | <http://localhost:8000> |
-| Saúde da API | <http://localhost:8000/api/v1/health> |
-| Documentação Scramble | <http://localhost:8000/docs/api> |
-| OpenAPI JSON | <http://localhost:8000/docs/api.json> |
+| Aplicação | <http://localhost:5173> |
+| Backend/API | <http://localhost:5173/api/v1> |
+| Saúde da API | <http://localhost:5173/api/v1/health> |
+| Documentação Scramble | <http://localhost:5173/docs/api> |
+| OpenAPI JSON | <http://localhost:5173/docs/api.json> |
 
-O PostgreSQL não é publicado diretamente no host. Os dados ficam no volume
-`postgres_data`. Dependências PHP e npm são preservadas nos volumes
-`backend_vendor` e `frontend_modules`.
+O Nginx e o PostgreSQL ficam acessíveis apenas no loopback do host; PHP-FPM não
+publica porta no host. Os dados persistem nos volumes `postgres_data` e
+`backend_storage`.
 
 ```sh
 docker compose ps
-docker compose logs -f backend frontend
+docker compose logs -f backend nginx db
 docker compose down
-docker compose down -v  # Remove também os dados e volumes de dependências
 ```
 
-Após editar lockfiles, sincronize as dependências:
+`docker compose down -v` também remove os volumes de dados: não o execute sem
+backup e uma decisão consciente. Após alterações no código ou lockfiles:
 
 ```sh
-docker compose run --rm backend composer install
-docker compose run --rm frontend npm ci
+docker compose up -d --build
 ```
+
+O frontend é compilado na imagem, portanto alterações locais exigem novo build;
+não há atualização automática na pilha Compose.
 
 ## Configuração
 
@@ -62,12 +96,41 @@ não deve ser enviado ao repositório. `backend/.env.example` é o modelo.
 - `APP_KEY`: chave criptográfica gerada pelo Laravel;
 - `APP_URL`: URL pública ou local da API;
 - `FRONTEND_ORIGINS`: origens exatas do frontend, separadas por vírgula;
-- `VITE_API_BASE_URL`: URL opcional da API no frontend. Inclua `/api/v1`
-  quando estiver configurada.
+- `WEB_PORT`: porta local do Nginx, padrão `5173`;
+- `DB_EXPOSE_PORT`: porta local do PostgreSQL, padrão `5432`.
 
-O CORS aceita somente as origens configuradas em `FRONTEND_ORIGINS`. Reinicie
-o backend depois de alterar a configuração. A configuração do Compose é voltada
-ao desenvolvimento, não à produção.
+O CORS aceita somente as origens configuradas em `FRONTEND_ORIGINS`. Recrie o
+backend com `docker compose up -d backend` após alterar o `.env`.
+
+## Implantação
+
+O mesmo `compose.yaml` e as mesmas imagens são usados localmente e na
+implantação; cada instalação configura seu próprio `.env` e seus próprios
+volumes. Para produção, use `APP_ENV=production`, `APP_DEBUG=false`, uma
+`APP_KEY` persistente, credenciais fortes e `SESSION_SECURE_COOKIE=true`.
+
+O Nginx escuta apenas no loopback e **não configura HTTPS por si só**. Antes de
+qualquer publicação, defina hospedagem, domínio, terminação e renovação TLS,
+proxies confiáveis no Laravel, segredos, backup e restauração, monitoramento,
+política de acesso, recuperação de senha, MFA e avaliação de segurança e
+privacidade apropriada aos dados de pacientes. Não exponha a configuração HTTP
+atual diretamente na internet.
+
+## Autenticação e perfis
+
+O login usa cookie de sessão e token CSRF na mesma origem. A API de pacientes
+requer uma conta ativa: `administrator` pode consultar, criar, alterar e excluir;
+`professional` pode consultar, criar e alterar, mas não excluir. Requisições sem
+sessão retornam `401`, e exclusões sem permissão retornam `403`. Isso altera o
+contrato anteriormente público da API.
+
+Para administrar usuários existentes, execute novamente `php artisan
+user:manage email@exemplo.com` no serviço backend e escolha a ação interativa.
+Redefinir a senha ativa a conta; desativação e redefinição encerram sessões
+armazenadas no banco. O endpoint `GET /api/v1/auth/csrf` fornece o token para
+requisições de alteração no cabeçalho `X-CSRF-TOKEN`; clientes devem manter o
+cookie de sessão e usar o `csrf_token` retornado após o login, pois o token é
+renovado. O frontend e a API usam a mesma origem do Nginx.
 
 ## Estrutura do repositório
 
@@ -76,9 +139,9 @@ ao desenvolvimento, não à produção.
 ├── backend/           API Laravel e testes PHP
 ├── frontend/          Interface Vue, testes e ferramentas de qualidade
 ├── .devcontainer/     Ambiente VS Code sobre o Compose
-├── compose.yaml       Orquestração dos serviços locais
-├── Dockerfile.backend Imagem de desenvolvimento da API
-└── Dockerfile.frontend Imagem de desenvolvimento da interface
+├── compose.yaml       Orquestração dos serviços
+├── Dockerfile.backend Imagem PHP-FPM da API
+└── Dockerfile.frontend Build da interface e imagem Nginx
 ```
 
 - [`backend/`](backend/) contém os módulos, migrations, seeders e documentação
@@ -89,7 +152,7 @@ ao desenvolvimento, não à produção.
   públicos sob o prefixo versionado `/api/v1`.
 - [`backend/app/Modules/`](backend/app/Modules/) agrupa funcionalidades por
   capacidade.
-- [`compose.yaml`](compose.yaml) declara PostgreSQL, backend e frontend.
+- [`compose.yaml`](compose.yaml) declara PostgreSQL, backend e Nginx.
 
 O backend é uma aplicação modular implantável como um único processo. Funcionalidades
 devem ficar em seus próprios módulos, mantendo separação entre entrada HTTP,
@@ -108,8 +171,7 @@ preservar os contratos das versões existentes.
 | `DELETE` | `/api/v1/pacients/{id}` | `204`, sem conteúdo |
 
 ```sh
-curl http://localhost:8000/api/v1/health
-curl http://localhost:8000/api/v1/pacients
+curl http://localhost:5173/api/v1/health
 ```
 
 O endpoint de saúde é uma verificação de liveness: confirma que o processo
@@ -122,22 +184,21 @@ Novas rotas e operações devem seguir as convenções de
 
 ## Testes e validação
 
-Com Docker Compose:
-
-```sh
-docker compose run --rm backend php artisan test
-docker compose run --rm backend composer format:test
-docker compose run --rm backend composer analyse
-docker compose run --rm frontend npm run check
-docker compose run --rm frontend npm run build
-```
-
-As suítes locais também podem ser executadas diretamente:
+Com as ferramentas locais e dependências instaladas:
 
 ```sh
 cd backend && composer test
-cd frontend && npm test
+cd ../frontend && npm run check && npm run build
 ```
+
+Ou, para testar o backend com SQLite em memória sem instalar PHP no host:
+
+```sh
+docker build --target test -f Dockerfile.backend -t micro-diagnosis-backend-test .
+docker run --rm micro-diagnosis-backend-test sh -c 'APP_KEY="$(php artisan key:generate --show)" php artisan test'
+```
+
+O estágio de teste gera uma chave descartável e não usa o banco da aplicação.
 
 ## Dev container
 

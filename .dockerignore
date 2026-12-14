@@ -5,3 +5,6 @@
 **/node_modules
 **/dist
 **/.phpunit.cache
+backend/bootstrap/cache/*.php
+backend/storage
+backend/.phpunit.result.cache

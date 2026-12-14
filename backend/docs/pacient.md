@@ -23,8 +23,10 @@ e carregar os dados.
 
 ## Rotas da API v1
 
-Todas as rotas abaixo são públicas e usam JSON. O prefixo `/api` é aplicado
-automaticamente pelo Laravel.
+Todas as rotas abaixo usam JSON e exigem uma sessão autenticada de conta ativa.
+O perfil profissional não pode excluir pacientes. O prefixo `/api` é aplicado
+automaticamente pelo Laravel. Sem sessão a resposta é `401`; sem permissão,
+`403`. Operações de alteração exigem token CSRF.
 
 | Método | Caminho | Ação | Resposta |
 | --- | --- | --- | --- |
@@ -34,14 +36,11 @@ automaticamente pelo Laravel.
 | `PUT`, `PATCH` | `/api/v1/pacients/{id}` | Atualiza os campos enviados | `200 OK`, objeto atualizado |
 | `DELETE` | `/api/v1/pacients/{id}` | Remove um paciente | `204 No Content` |
 
-Exemplo de cadastro:
-
-```sh
-curl -X POST http://localhost:8000/api/v1/pacients \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json' \
-  -d '{"name":"Ana Souza","age":34,"observation":"Retorno agendado."}'
-```
+Após obter `GET /api/v1/auth/csrf`, envie o token no cabeçalho `X-CSRF-TOKEN`
+ao iniciar a sessão por `POST /api/v1/auth/login` e nas alterações posteriores.
+Após o login, use o novo `csrf_token` retornado na resposta. O cliente deve
+conservar o cookie de sessão. Consulte o README da raiz para
+criação de contas e configuração.
 
 O objeto retornado contém `id`, `name`, `age`, `observation`, `created_at` e
 `updated_at`. `observation` pode ser omitido ou enviado como `null`. Em

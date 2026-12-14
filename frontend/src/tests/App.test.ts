@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../App.vue'
 
@@ -6,35 +6,77 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('shows accessible email and password fields and explains why login is unavailable', () => {
+it('logs in and logs out using the session CSRF token', async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ token: 'csrf-token' }),
+    })
+    .mockResolvedValueOnce({ ok: false, status: 401 })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        name: 'Maria',
+        email: 'maria@example.com',
+        role: 'professional',
+        csrf_token: 'rotated-token',
+      }),
+    })
+    .mockResolvedValueOnce({ ok: true })
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ token: 'new-token' }),
+    })
+  vi.stubGlobal('fetch', fetchMock)
   const wrapper = mount(App)
-  const email = wrapper.get<HTMLInputElement>('#email')
-  const password = wrapper.get<HTMLInputElement>('#password')
-  const button = wrapper.get<HTMLButtonElement>('form button')
+  await flushPromises()
 
-  expect(wrapper.get('label[for="email"]').text()).toBe('E-mail')
-  expect(email.attributes('type')).toBe('email')
-  expect(email.attributes('autocomplete')).toBe('username')
-  expect(wrapper.get('label[for="password"]').text()).toBe('Senha')
-  expect(password.attributes('type')).toBe('password')
-  expect(password.attributes('autocomplete')).toBe('current-password')
-  expect(button.element.disabled).toBe(true)
-  expect(
-    wrapper.get(`#${button.attributes('aria-describedby')}`).text(),
-  ).toContain('ainda não está disponível')
+  await wrapper.get('#email').setValue('maria@example.com')
+  await wrapper.get('#password').setValue('senha')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.text()).toContain('Conectado como Maria')
+  expect(fetchMock.mock.calls[2][1].headers['X-CSRF-TOKEN']).toBe('csrf-token')
+  await wrapper.get('.login-form button[type="button"]').trigger('click')
+  await flushPromises()
+  expect(fetchMock.mock.calls[3][1].headers['X-CSRF-TOKEN']).toBe(
+    'rotated-token',
+  )
+  expect(wrapper.find('form').exists()).toBe(true)
   wrapper.unmount()
 })
 
-it('does not send requests or navigate when the form is submitted', async () => {
-  const fetchMock = vi.fn()
-  vi.stubGlobal('fetch', fetchMock)
+it('shows invalid credentials without exposing backend details', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ token: 'csrf-token' }),
+      })
+      .mockResolvedValueOnce({ ok: false, status: 401 })
+      .mockResolvedValueOnce({ ok: false, status: 422 }),
+  )
   const wrapper = mount(App)
+  await flushPromises()
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toContain('inválidos')
+  wrapper.unmount()
+})
 
-  await wrapper.get('#email').setValue('pessoa@exemplo.com')
-  await wrapper.get('#password').setValue('senha')
-  await wrapper.get('form button').trigger('click')
-  const submit = new Event('submit', { bubbles: true, cancelable: true })
-  expect(wrapper.get('form').element.dispatchEvent(submit)).toBe(false)
-  expect(fetchMock).not.toHaveBeenCalled()
+it('reports when the session cannot be initialized', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockRejectedValue(new Error('Rede indisponível')),
+  )
+  const wrapper = mount(App)
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toContain('Rede indisponível')
+  expect(wrapper.get<HTMLButtonElement>('form button').element.disabled).toBe(
+    true,
+  )
   wrapper.unmount()
 })

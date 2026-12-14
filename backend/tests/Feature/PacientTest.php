@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -9,6 +10,12 @@ use Tests\TestCase;
 class PacientTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create(['role' => 'administrator']));
+    }
 
     public function test_pacients_can_be_listed_and_a_pacient_can_be_retrieved(): void
     {

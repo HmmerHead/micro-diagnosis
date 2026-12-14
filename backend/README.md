@@ -28,14 +28,12 @@ dentro de `app/Modules`.
 Na raiz do repositório, a forma recomendada é usar Docker Compose:
 
 ```sh
-cp backend/.env.example .env
-docker compose up -d db backend
-docker compose run --rm backend php artisan key:generate
-docker compose run --rm backend php artisan migrate --seed
+docker compose up -d --build
 ```
 
-O backend fica disponível em <http://localhost:8000>. Para executar sem Compose,
-instale as dependências e configure o banco diretamente:
+A configuração inicial da chave, banco e conta está no README da raiz.
+O backend fica disponível através do Nginx em <http://localhost:5173/api/v1>.
+Para executar sem Compose, instale as dependências e configure o banco diretamente:
 
 ```sh
 cd backend
@@ -60,6 +58,11 @@ alcançável pelo host. Não reutilize em produção a senha do arquivo de exemp
 | `PUT`/`PATCH` | `/api/v1/pacients/{id}` | Atualiza paciente |
 | `DELETE` | `/api/v1/pacients/{id}` | Remove paciente |
 
+Os endpoints de pacientes exigem sessão de conta ativa. O perfil
+`administrator` tem acesso completo; `professional` não pode excluir. O login
+e o logout utilizam token CSRF e cookie na mesma origem. Consulte o README da
+raiz para configuração, gestão de contas e cuidados de implantação.
+
 O health check é um teste de liveness e não verifica PostgreSQL ou outras
 dependências. Consulte [`docs/pacient.md`](docs/pacient.md) para validações,
 respostas e exemplos completos.
@@ -68,8 +71,8 @@ respostas e exemplos completos.
 
 A documentação pública é gerada pelo Dedoc Scramble:
 
-- interface: <http://localhost:8000/docs/api>;
-- especificação: <http://localhost:8000/docs/api.json>.
+- interface: <http://localhost:5173/docs/api>;
+- especificação: <http://localhost:5173/docs/api.json>.
 
 A configuração em `config/scramble.php` limita a documentação a `/api/v1`.
 Mantenha `operationId` estáveis e use os grupos existentes ao adicionar rotas.

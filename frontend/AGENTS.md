@@ -27,10 +27,10 @@ desenvolvimento; o navegador conversa com o backend exclusivamente por HTTP.
 - Mantenha a aplicação desacoplada dos detalhes internos do backend: integração
   e contratos são feitos pela API HTTP, não por classes ou acesso direto ao
   banco.
-- A aplicação atual apresenta uma tela de login apenas visual; o acesso está
-  desabilitado e não há autenticação nem requisições à API.
-- Ao adicionar integração com a API, confirme que ela permite a origem do
-  frontend via CORS.
+- A aplicação possui login e logout por sessão, mas ainda não possui interface
+  de gerenciamento de pacientes.
+- A API usa a mesma origem: o Nginx encaminha `/api` ao PHP-FPM em todas as
+  implantações Compose.
 - Siga as regras de variáveis visuais e temas em `docs/estilos.md`.
 
 ## Desenvolvimento e validação

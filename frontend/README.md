@@ -17,7 +17,7 @@ Docker usa Node 24 Alpine. O Vite aceita os seguintes modos principais:
 Pela raiz do repositório:
 
 ```sh
-docker compose up -d --build frontend
+docker compose up -d --build
 ```
 
 Ou diretamente neste diretório:
@@ -27,8 +27,9 @@ npm ci
 npm run dev
 ```
 
-O servidor Vite fica em <http://localhost:5173>. Para escutar em todas as
-interfaces:
+O Nginx serve o frontend compilado em <http://localhost:5173>. Após mudanças
+no código, execute `docker compose up -d --build nginx` para gerar uma nova
+imagem. Para executar o Vite separadamente com atualização automática:
 
 ```sh
 npm run dev -- --host 0.0.0.0
@@ -54,44 +55,35 @@ docs/
 - `vite.config.ts`: configuração de Vite e Vitest;
 - `package.json`: scripts e dependências.
 
-A tela atual é uma interface de login somente visual. O botão de acesso não
-está habilitado; não há autenticação nem requisições à API neste estado.
+A tela permite login e logout de contas existentes. Após o login, exibe a
+sessão; ainda não há interface de gerenciamento de pacientes.
 
 ## Integração com a API
 
-O frontend não importa classes, modelos ou configurações do backend. A integração
-futura deve usar o contrato HTTP da API.
-
-Por padrão, cada integração deve apontar para o backend em
-`http://localhost:8000`. Para alterar a origem publicada no navegador, configure:
-
-```dotenv
-VITE_API_BASE_URL=http://localhost:8000/api/v1
-```
-
-Como variáveis `VITE_*` são incorporadas no momento do build ou inicialização,
-reinicie o servidor Vite após alterar o valor. A origem do frontend deve estar
-presente em `FRONTEND_ORIGINS` no `.env` da raiz do backend.
+O frontend usa `/api/v1` na mesma origem, com cookie de sessão e token CSRF.
+No Compose, o Nginx encaminha a API ao PHP-FPM. Ao executar Vite separadamente,
+mantenha o Nginx ativo na porta 5173; o Vite usará outra porta. O destino do
+proxy pode ser alterado por `VITE_PROXY_TARGET`, reiniciando o Vite em seguida.
 
 ## Comandos
 
-| Comando | Objetivo |
-| --- | --- |
-| `npm run dev` | Inicia o servidor de desenvolvimento |
-| `npm run preview` | Serve localmente o build de produção |
-| `npm run build` | Executa typecheck e gera o build |
-| `npm run typecheck` | Verifica TypeScript e templates Vue |
-| `npm run lint` | Executa Oxlint |
-| `npm run lint:fix` | Aplica correções disponíveis do Oxlint |
-| `npm run format` | Formata o workspace com Biome |
-| `npm run format:check` | Verifica formatação sem alterar arquivos |
-| `npm run stylelint` | Valida CSS |
-| `npm run knip` | Busca arquivos, exports e dependências não utilizados |
-| `npm run deps:check` | Valida limites arquiteturais e módulos circulares |
-| `npm run deps:graph` | Gera `dependency-graph.dot` |
-| `npm test` | Executa os testes uma vez |
-| `npm run test:watch` | Executa os testes em modo interativo |
-| `npm run check` | Executa o gate completo de qualidade |
+| Comando                | Objetivo                                              |
+| ---------------------- | ----------------------------------------------------- |
+| `npm run dev`          | Inicia o servidor de desenvolvimento                  |
+| `npm run preview`      | Serve localmente o build de produção                  |
+| `npm run build`        | Executa typecheck e gera o build                      |
+| `npm run typecheck`    | Verifica TypeScript e templates Vue                   |
+| `npm run lint`         | Executa Oxlint                                        |
+| `npm run lint:fix`     | Aplica correções disponíveis do Oxlint                |
+| `npm run format`       | Formata o workspace com Biome                         |
+| `npm run format:check` | Verifica formatação sem alterar arquivos              |
+| `npm run stylelint`    | Valida CSS                                            |
+| `npm run knip`         | Busca arquivos, exports e dependências não utilizados |
+| `npm run deps:check`   | Valida limites arquiteturais e módulos circulares     |
+| `npm run deps:graph`   | Gera `dependency-graph.dot`                           |
+| `npm test`             | Executa os testes uma vez                             |
+| `npm run test:watch`   | Executa os testes em modo interativo                  |
+| `npm run check`        | Executa o gate completo de qualidade                  |
 
 ## Ferramentas de qualidade
 

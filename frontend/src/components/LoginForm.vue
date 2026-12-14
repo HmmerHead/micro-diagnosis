@@ -1,23 +1,128 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+
+interface SessionUser {
+  name: string
+  email: string
+  role: 'administrator' | 'professional'
+}
+
+const email = ref('')
+const password = ref('')
+const user = ref<SessionUser | null>(null)
+const token = ref('')
+const busy = ref(true)
+const error = ref('')
+
+async function loadToken() {
+  const response = await fetch('/api/v1/auth/csrf', {
+    headers: { Accept: 'application/json' },
+  })
+  if (!response.ok) throw new Error('Não foi possível iniciar a sessão.')
+  const data: { token: string } = await response.json()
+  token.value = data.token
+}
+
+async function initialize() {
+  busy.value = true
+  error.value = ''
+  try {
+    await loadToken()
+    const response = await fetch('/api/v1/auth/user', {
+      headers: { Accept: 'application/json' },
+    })
+    if (response.ok) user.value = await response.json()
+    else if (response.status !== 401)
+      throw new Error('Não foi possível verificar a sessão.')
+  } catch (cause) {
+    error.value =
+      cause instanceof Error ? cause.message : 'Erro ao verificar a sessão.'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function login() {
+  busy.value = true
+  error.value = ''
+  try {
+    const response = await fetch('/api/v1/auth/login', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-CSRF-TOKEN': token.value,
+      },
+      body: JSON.stringify({ email: email.value, password: password.value }),
+    })
+    if (response.status === 422)
+      throw new Error('E-mail ou senha inválidos, ou conta desativada.')
+    if (response.status === 429)
+      throw new Error('Muitas tentativas. Aguarde antes de tentar novamente.')
+    if (!response.ok)
+      throw new Error(
+        'Não foi possível entrar. Atualize a página e tente novamente.',
+      )
+    const authenticated: SessionUser & { csrf_token: string } =
+      await response.json()
+    token.value = authenticated.csrf_token
+    user.value = authenticated
+    password.value = ''
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Erro ao entrar.'
+  } finally {
+    busy.value = false
+  }
+}
+
+async function logout() {
+  busy.value = true
+  error.value = ''
+  try {
+    const response = await fetch('/api/v1/auth/logout', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'X-CSRF-TOKEN': token.value },
+    })
+    if (!response.ok)
+      throw new Error(
+        'Não foi possível sair. Atualize a página e tente novamente.',
+      )
+    user.value = null
+    await loadToken()
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Erro ao sair.'
+  } finally {
+    busy.value = false
+  }
+}
+
+onMounted(initialize)
+</script>
+
 <template>
   <section class="login" aria-labelledby="login-title">
     <div class="login-brand">Micro Diagnosis</div>
-    <h1 id="login-title">Bem-vindo</h1>
-    <p class="login-intro">Entre com seus dados para acessar sua conta.</p>
+    <h1 id="login-title">{{ user ? 'Sessão iniciada' : 'Bem-vindo' }}</h1>
+    <p v-if="user" class="login-intro">Conectado como {{ user.name }} ({{ user.email }}).</p>
+    <p v-else class="login-intro">Entre com seus dados para acessar sua conta.</p>
 
-    <form class="login-form" @submit.prevent>
+    <form v-if="!user" class="login-form" @submit.prevent="login">
       <div class="login-field">
         <label for="email">E-mail</label>
-        <input id="email" name="email" type="email" autocomplete="username" placeholder="voce@exemplo.com" />
+        <input id="email" v-model="email" name="email" type="email" autocomplete="username" placeholder="voce@exemplo.com" required />
       </div>
 
       <div class="login-field">
         <label for="password">Senha</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" />
+        <input id="password" v-model="password" name="password" type="password" autocomplete="current-password" required />
       </div>
 
-      <button type="submit" disabled aria-describedby="login-availability">Entrar</button>
-      <p id="login-availability" class="login-notice">O acesso ainda não está disponível.</p>
+      <button type="submit" :disabled="busy || !token">Entrar</button>
     </form>
+    <div v-else class="login-form">
+      <button type="button" :disabled="busy" @click="logout">Sair</button>
+    </div>
+    <p v-if="error" class="login-notice" role="alert">{{ error }}</p>
   </section>
 </template>
 

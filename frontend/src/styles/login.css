@@ -57,12 +57,18 @@
 
 .login-form button {
   min-height: var(--control-height);
-  color: var(--login-disabled-text);
-  cursor: not-allowed;
-  background: var(--login-disabled-background);
+  color: var(--login-background);
+  cursor: pointer;
+  background: var(--login-brand-color);
   border: 0;
   border-radius: var(--radius-control);
   font-weight: var(--font-weight-medium);
+}
+
+.login-form button:disabled {
+  color: var(--login-disabled-text);
+  cursor: not-allowed;
+  background: var(--login-disabled-background);
 }
 
 .login-notice {
