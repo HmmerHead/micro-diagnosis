@@ -5,17 +5,38 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "vue-tsc --noEmit",
+    "lint": "oxlint src vite.config.ts",
+    "lint:fix": "oxlint src vite.config.ts --fix",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "stylelint": "stylelint \"src/**/*.css\"",
+    "knip": "knip",
+    "deps:check": "depcruise src --config .dependency-cruiser.cjs",
+    "deps:graph": "depcruise src --config .dependency-cruiser.cjs --output-type dot --output-to dependency-graph.dot",
+    "check": "npm run typecheck && npm run format:check && npm run lint && npm run stylelint && npm run knip && npm run deps:check && npm test"
   },
   "dependencies": {
     "vue": "3.5.47"
   },
   "devDependencies": {
+    "@biomejs/biome": "latest",
+    "@types/node": "latest",
     "@vitejs/plugin-vue": "6.1.1",
+    "@vue/test-utils": "latest",
+    "dependency-cruiser": "latest",
     "jsdom": "31.3.0",
+    "knip": "latest",
+    "oxlint": "latest",
+    "stylelint": "latest",
+    "stylelint-config-standard": "latest",
+    "typescript": "latest",
     "vite": "8.4.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "vue-tsc": "latest"
   }
 }
