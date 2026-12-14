@@ -14,6 +14,7 @@ services:
     volumes:
       - .:/workspaces/micro-diagnosis:cached
       - backend_vendor:/workspaces/micro-diagnosis/backend/vendor
+      - frontend_modules:/workspaces/micro-diagnosis/frontend/node_modules
       - ./.env:/workspaces/micro-diagnosis/backend/.env
 
     # Uncomment the next four lines if you will use a ptrace-based debugger like C++, Go, and Rust.
