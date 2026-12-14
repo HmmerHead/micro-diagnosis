@@ -1,8 +1,9 @@
-# Entidade Pessoa
+# Entidade Paciente
 
-A funcionalidade Pessoa pertence ao módulo `app/Modules/Person`. O controller e
+A funcionalidade Paciente pertence ao módulo `app/Modules/Pacient`. O controller e
 as requisições validadas ficam na camada HTTP; o modelo Eloquent representa a
-persistência. A rota é registrada em `routes/api.php` sob a versão `v1`.
+persistência por meio da classe `Pacient`. A rota é registrada em `routes/api.php`
+sob a versão `v1`.
 
 ## Dados
 
@@ -16,7 +17,7 @@ persistência. A rota é registrada em `routes/api.php` sob a versão `v1`.
 
 A tabela `people` é criada pela migration
 `database/migrations/2026_12_14_000000_create_people_table.php`. O factory
-gera pessoas para testes e o `PersonSeeder`, chamado pelo `DatabaseSeeder`,
+gera pacientes para testes e o `PacientSeeder`, chamado pelo `DatabaseSeeder`,
 inclui três exemplos. Execute `php artisan migrate --seed` para criar o esquema
 e carregar os dados.
 
@@ -27,11 +28,11 @@ automaticamente pelo Laravel.
 
 | Método | Caminho | Ação | Resposta |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/people` | Lista as pessoas em ordem de ID | `200 OK`, array |
-| `POST` | `/api/v1/people` | Cadastra uma pessoa | `201 Created`, objeto |
-| `GET` | `/api/v1/people/{id}` | Consulta uma pessoa | `200 OK`, objeto |
+| `GET` | `/api/v1/people` | Lista os pacientes em ordem de ID | `200 OK`, array |
+| `POST` | `/api/v1/people` | Cadastra um paciente | `201 Created`, objeto |
+| `GET` | `/api/v1/people/{id}` | Consulta um paciente | `200 OK`, objeto |
 | `PUT`, `PATCH` | `/api/v1/people/{id}` | Atualiza os campos enviados | `200 OK`, objeto atualizado |
-| `DELETE` | `/api/v1/people/{id}` | Remove uma pessoa | `204 No Content` |
+| `DELETE` | `/api/v1/people/{id}` | Remove um paciente | `204 No Content` |
 
 Exemplo de cadastro:
 
@@ -49,9 +50,9 @@ explicitamente `null` limpa a observação. Campos desconhecidos não são
 persistidos.
 
 Dados inválidos retornam `422 Unprocessable Entity` com detalhes por campo.
-Uma pessoa inexistente retorna `404 Not Found`.
+Um paciente inexistente retorna `404 Not Found`.
 
 ## Testes
 
-Os testes de integração estão em `tests/Feature/PersonTest.php` e usam SQLite
-em memória. Execute `php artisan test --filter=PersonTest`.
+Os testes de integração estão em `tests/Feature/PacientTest.php` e usam SQLite
+em memória. Execute `php artisan test --filter=PacientTest`.

@@ -2,15 +2,15 @@
 
 namespace Database\Factories;
 
-use App\Modules\Person\Models\Person;
+use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<Person>
+ * @extends Factory<Pacient>
  */
-class PersonFactory extends Factory
+class PacientFactory extends Factory
 {
-    protected $model = Person::class;
+    protected $model = Pacient::class;
 
     /**
      * @return array<string, mixed>

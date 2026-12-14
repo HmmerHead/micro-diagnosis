@@ -28,7 +28,7 @@ password, and configure the database before running `php artisan migrate`.
 frontend can use an API base URL pointing to the backend origin and request
 `/api/v1/health`.
 
-The Person CRUD API is documented in [`docs/person.md`](docs/person.md).
+The Pacient CRUD API is documented in [`docs/pacient.md`](docs/pacient.md).
 Run `php artisan migrate --seed` to create the `people` table and load example
 records.
 

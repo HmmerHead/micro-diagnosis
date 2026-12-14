@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
-use App\Modules\Person\Models\Person;
+use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Database\Seeder;
 
-class PersonSeeder extends Seeder
+class PacientSeeder extends Seeder
 {
     public function run(): void
     {
@@ -25,10 +25,10 @@ class PersonSeeder extends Seeder
                 'age' => 27,
                 'observation' => null,
             ],
-        ] as $person) {
-            Person::query()->firstOrCreate(
-                ['name' => $person['name'], 'age' => $person['age']],
-                ['observation' => $person['observation']],
+        ] as $pacient) {
+            Pacient::query()->firstOrCreate(
+                ['name' => $pacient['name'], 'age' => $pacient['age']],
+                ['observation' => $pacient['observation']],
             );
         }
     }

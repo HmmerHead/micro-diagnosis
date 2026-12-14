@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Modules\Person\Http\Requests;
+namespace App\Modules\Pacient\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 
-class UpdatePersonRequest extends FormRequest
+class UpdatePacientRequest extends FormRequest
 {
     /**
      * @return array<string, array<int, string>>
