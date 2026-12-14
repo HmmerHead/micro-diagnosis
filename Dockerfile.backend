@@ -3,9 +3,10 @@ FROM composer:2 AS composer
 FROM php:8.3-cli
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq-dev libzip-dev libonig-dev unzip \
+    && apt-get install -y --no-install-recommends ca-certificates git libpq-dev libzip-dev libonig-dev unzip \
     && docker-php-ext-install pdo_pgsql zip mbstring \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && git config --system --add safe.directory /workspaces/micro-diagnosis
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 WORKDIR /app

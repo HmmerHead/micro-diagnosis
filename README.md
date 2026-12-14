@@ -16,9 +16,20 @@ docker compose up -d
 
 O arquivo `.env` é local e não deve ser versionado. A senha de exemplo é apenas para desenvolvimento. Acesse o frontend em <http://localhost:5173> e a API em <http://localhost:8000/api/v1/health>. O banco não é exposto ao host; seus dados persistem no volume `postgres_data`. Para parar os serviços, execute `docker compose down`; para apagar também os dados e os volumes de dependências, use `docker compose down -v`.
 
+O frontend já tem um container próprio, definido por `Dockerfile.frontend` e pelo serviço `frontend` em `compose.yaml`; não é necessário criar outro Compose dentro de `frontend/`. Para iniciar apenas esse serviço, use `docker compose up -d --build frontend`. Para o frontend consultar a API, inicie também o backend e o banco com `docker compose up -d`.
+
 O navegador acessa a API diretamente. Para usar outro endereço, defina `VITE_API_BASE_URL` em `frontend/.env` (incluindo `/api/v1`) e reinicie o frontend. Configure `FRONTEND_ORIGINS` no `.env` da raiz com as origens permitidas, separadas por vírgula. Reinicie o backend após alterar suas variáveis. A configuração Docker e os servidores integrados são para desenvolvimento, não produção: em produção use credenciais próprias, `APP_DEBUG=false`, HTTPS, origens restritas e servidores apropriados.
 
 Os volumes `backend_vendor` e `frontend_modules` preservam as dependências. Após alterar os lockfiles, atualize-os com `docker compose run --rm backend composer install` e/ou `docker compose run --rm frontend npm ci`.
+
+### Dev container
+
+Após criar o `.env` da raiz, abra o projeto no VS Code e selecione **Dev Containers: Rebuild and Reopen in Container**. O workspace e `/app` compartilham o volume de dependências e o mesmo `.env`. No terminal do dev container:
+
+```sh
+cd backend
+php artisan --version
+```
 
 ## Testes
 
