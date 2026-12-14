@@ -57,8 +57,32 @@ diretório, com as dependências e o banco configurados:
 ```sh
 composer install
 php artisan test
-vendor/bin/pint --test
+composer format:test
+composer analyse
+composer phpmd
+php artisan scramble:analyze
 ```
+
+## Qualidade de código
+
+O backend usa três verificações versionadas:
+
+- **Laravel Pint** usa `pint.json` e o preset `laravel` para aplicar o estilo
+  PHP do projeto. Execute `composer format` para corrigir e
+  `composer format:test` para verificar sem alterar arquivos.
+- **Larastan/PHPStan** usa `phpstan.neon`, nível 6 e cobre `app/`, `routes/`
+  e `database/`. Execute `composer analyse`. Não use suppressões ou baselines
+  para esconder erros; corrija o tipo ou a implementação. Use tipos genéricos
+  explícitos em factories, coleções e contratos Laravel quando o PHPStan exigir.
+- **PHPMD** usa `phpmd.xml` com regras de tamanho/código complexo, design,
+  nomeação e código não utilizado. Execute `composer phpmd`. Mantenha métodos
+  pequenos e coesos, removendo parâmetros ou código morto em vez de
+  suprimir findings. Exceções às regras só devem ser justificadas no arquivo
+  de configuração ou por convenções legítimas do framework.
+- Antes de entregar uma alteração no backend, execute os testes e as quatro
+  verificações acima. Não altere os resultados de qualidade apenas para
+  passar a validação; o objetivo é preservar tipos, previsibilidade e baixo
+  acoplamento.
 
 O README deste diretório documenta requisitos, configuração local e execução
 do serviço. O README da raiz documenta a API e o ambiente Docker compartilhado.
