@@ -1,47 +1,138 @@
 # Backend
 
-Laravel 13 API, organised by feature under `app/Modules`. The health module is
-the first module; add future feature-specific HTTP and application classes to
-their own modules rather than introducing business behaviour here.
+Este diretório contém a API HTTP do Micro Diagnosis. A aplicação usa Laravel 13,
+PHP 8.3+ e PostgreSQL em execução. As funcionalidades são organizadas em módulos
+dentro de `app/Modules`.
 
-## Requirements and setup
+## Responsabilidades
 
-PHP 8.3 or newer, Composer 2, the Laravel-required PHP extensions (including
-ctype, cURL, DOM, fileinfo, filter, hash, mbstring, OpenSSL, PCRE, PDO, session,
-tokenizer and XML), and `pdo_pgsql` for PostgreSQL. Tests also need `pdo_sqlite`.
-PostgreSQL must be reachable using the configured connection.
+- `routes/api.php`: expõe a API pública sob `/api/v1`;
+- `app/Modules/Health/`: endpoint de liveness;
+- `app/Modules/Pacient/`: CRUD de pacientes;
+- `database/migrations/`: estrutura do banco;
+- `database/factories/` e `database/seeders/`: dados de teste e exemplos;
+- `tests/Feature/`: testes de integração HTTP;
+- `docs/pacient.md`: contrato detalhado do recurso Paciente.
+
+## Requisitos
+
+- PHP 8.3 ou superior;
+- Composer 2;
+- extensões PHP exigidas pelo Laravel;
+- `pdo_pgsql` para PostgreSQL;
+- `pdo_sqlite` para os testes;
+- PostgreSQL acessível pela configuração da aplicação.
+
+## Execução local
+
+Na raiz do repositório, a forma recomendada é usar Docker Compose:
+
+```sh
+cp backend/.env.example .env
+docker compose up -d db backend
+docker compose run --rm backend php artisan key:generate
+docker compose run --rm backend php artisan migrate --seed
+```
+
+O backend fica disponível em <http://localhost:8000>. Para executar sem Compose,
+instale as dependências e configure o banco diretamente:
 
 ```sh
 cd backend
 composer install
 cp .env.example .env
 php artisan key:generate
-php artisan serve
+php artisan migrate --seed
+php artisan serve --host=0.0.0.0 --port=8000
 ```
 
-The example uses Compose's `db` hostname. For a server run directly on the
-host, set `DB_HOST` to the reachable PostgreSQL hostname. Replace the local-only
-password, and configure the database before running `php artisan migrate`.
+Quando executado fora do Compose, altere `DB_HOST` para o endereço do PostgreSQL
+alcançável pelo host. Não reutilize em produção a senha do arquivo de exemplo.
 
-`GET /api/v1/health` returns HTTP 200 and `{"status":"ok"}`. This is a
-**liveness** check, not a database or dependency readiness check. The Vue
-frontend can use an API base URL pointing to the backend origin and request
-`/api/v1/health`.
+## Endpoints principais
 
-The Pacient CRUD API is documented in [`docs/pacient.md`](docs/pacient.md).
-Run `php artisan migrate --seed` to create the `people` table and load example
-records.
+| Método | Caminho | Comportamento |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | Retorna `200` e `{"status":"ok"}` |
+| `GET` | `/api/v1/people` | Lista pacientes |
+| `POST` | `/api/v1/people` | Cria paciente |
+| `GET` | `/api/v1/people/{id}` | Consulta paciente |
+| `PUT`/`PATCH` | `/api/v1/people/{id}` | Atualiza paciente |
+| `DELETE` | `/api/v1/people/{id}` | Remove paciente |
 
-CORS defaults to `http://localhost:5173`; set `FRONTEND_ORIGINS` to a
-comma-separated list of exact frontend origins (including scheme and port).
-Cookie credentials are disabled; only explicitly listed origins are allowed.
+O health check é um teste de liveness e não verifica PostgreSQL ou outras
+dependências. Consulte [`docs/pacient.md`](docs/pacient.md) para validações,
+respostas e exemplos completos.
 
-Run `php artisan test`, or `php artisan test --filter=HealthTest` for the
-focused API tests. Run `vendor/bin/pint --test` to check PHP style.
+## Documentação da API
 
-For production, set `APP_ENV=production`, `APP_DEBUG=false`, a securely
-generated `APP_KEY`, the public `APP_URL`, database credentials and exact
-frontend origins. Use HTTPS, appropriate trusted proxy settings, and database
-TLS where needed. Install with `composer install --no-dev --optimize-autoloader`
-and cache configuration/routes after environment configuration is in place.
-Ensure `storage` and `bootstrap/cache` are writable by the application.
+A documentação pública é gerada pelo Dedoc Scramble:
+
+- interface: <http://localhost:8000/docs/api>;
+- especificação: <http://localhost:8000/docs/api.json>.
+
+A configuração em `config/scramble.php` limita a documentação a `/api/v1`.
+Mantenha `operationId` estáveis e use os grupos existentes ao adicionar rotas.
+
+## Configuração e CORS
+
+As configurações vêm do `.env`. O arquivo `.env.example` inclui PostgreSQL,
+cache, sessão, fila e origens permitidas.
+
+`FRONTEND_ORIGINS` aceita uma lista separada por vírgulas de origens exatas,
+incluindo esquema e porta:
+
+```dotenv
+FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+O CORS não aceita credenciais entre origens por padrão. Reinicie o backend após
+alterar o ambiente. Para produção, use `APP_ENV=production`, `APP_DEBUG=false`,
+`APP_KEY` seguro, `APP_URL` público, credenciais próprias e origens restritas.
+
+## Testes
+
+```sh
+php artisan test
+php artisan test --filter=HealthTest
+php artisan test --filter=PacientTest
+```
+
+Os testes são isolados com SQLite em memória, independentemente do PostgreSQL
+configurado para a aplicação.
+
+## Qualidade
+
+```sh
+composer test
+composer format:test
+composer analyse
+composer phpmd
+php artisan scramble:analyze
+```
+
+- Laravel Pint aplica o estilo PHP configurado em `pint.json`;
+- Larastan/PHPStan verifica tipos em `app/`, `routes/` e `database/`;
+- PHPMD verifica tamanho, complexidade, design e código não utilizado;
+- Scramble valida a geração da documentação OpenAPI.
+
+Para corrigir o formato:
+
+```sh
+composer format
+```
+
+Não desative regras ou baselines para esconder falhas. Corrija a causa do
+diagnóstico e mantenha os módulos coerentes e pouco acoplados.
+
+## Arquitetura e convenções
+
+Leia [`AGENTS.md`](AGENTS.md) antes de criar módulos ou endpoints. Em geral:
+
+- mantenha cada capacidade em seu próprio diretório em `app/Modules`;
+- use Form Requests para regras de entrada;
+- preserve os contratos das versões existentes;
+- cubra rotas novas ou alteradas com testes;
+- documente operações e grupos na API;
+- faça módulos colaborarem por contratos explícitos, não por detalhes internos;
+- não coloque regras de negócio em controllers ou classes utilitárias genéricas.

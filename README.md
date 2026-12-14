@@ -1,78 +1,152 @@
 # Micro Diagnosis
 
-Base de aplicação com Laravel 13 (PHP 8.3+), Vue 3 e PostgreSQL. O backend expõe uma API HTTP versionada; o frontend é uma aplicação independente e não é servido pelo Laravel.
+Micro Diagnosis é uma aplicação web composta por:
 
-## Executar com Docker
+- uma API Laravel 13 em PHP 8.3+, organizada em módulos;
+- uma interface Vue 3 com Vite e TypeScript;
+- PostgreSQL 17 para o ambiente da aplicação;
+- SQLite em memória nos testes do backend.
 
-Requisitos: Docker e Docker Compose. Na raiz do projeto:
+O frontend e o backend são processos independentes. Eles se comunicam
+exclusivamente por HTTP e podem ser executados ou validados separadamente.
+
+## Início rápido com Docker
+
+Pré-requisitos: Docker e Docker Compose.
+
+Na raiz do projeto:
 
 ```sh
 cp backend/.env.example .env
-docker compose build
+docker compose up -d --build
 docker compose run --rm backend php artisan key:generate
-docker compose run --rm backend php artisan migrate
-docker compose up -d
+docker compose run --rm backend php artisan migrate --seed
+docker compose restart backend
 ```
 
-O arquivo `.env` é local e não deve ser versionado. A senha de exemplo é apenas para desenvolvimento. Acesse o frontend em <http://localhost:5173> e a API em <http://localhost:8000/api/v1/health>. O banco não é exposto ao host; seus dados persistem no volume `postgres_data`. Para parar os serviços, execute `docker compose down`; para apagar também os dados e os volumes de dependências, use `docker compose down -v`.
+O primeiro `docker compose up` pode criar o banco antes do backend gerar a chave.
+Os comandos seguintes completam a configuração inicial.
 
-O frontend já tem um container próprio, definido por `Dockerfile.frontend` e pelo serviço `frontend` em `compose.yaml`; não é necessário criar outro Compose dentro de `frontend/`. Para iniciar apenas esse serviço, use `docker compose up -d --build frontend`. Para o frontend consultar a API, inicie também o backend e o banco com `docker compose up -d`.
+| Serviço | Endereço local |
+| --- | --- |
+| Frontend | <http://localhost:5173> |
+| Backend/API | <http://localhost:8000> |
+| Saúde da API | <http://localhost:8000/api/v1/health> |
+| Documentação Scramble | <http://localhost:8000/docs/api> |
+| OpenAPI JSON | <http://localhost:8000/docs/api.json> |
 
-O navegador acessa a API diretamente. Para usar outro endereço, defina `VITE_API_BASE_URL` em `frontend/.env` (incluindo `/api/v1`) e reinicie o frontend. Configure `FRONTEND_ORIGINS` no `.env` da raiz com as origens permitidas, separadas por vírgula. Reinicie o backend após alterar suas variáveis. A configuração Docker e os servidores integrados são para desenvolvimento, não produção: em produção use credenciais próprias, `APP_DEBUG=false`, HTTPS, origens restritas e servidores apropriados.
+O PostgreSQL não é publicado diretamente no host. Os dados ficam no volume
+`postgres_data`. Dependências PHP e npm são preservadas nos volumes
+`backend_vendor` e `frontend_modules`.
 
-Os volumes `backend_vendor` e `frontend_modules` preservam as dependências. Após alterar os lockfiles, atualize-os com `docker compose run --rm backend composer install` e/ou `docker compose run --rm frontend npm ci`.
+```sh
+docker compose ps
+docker compose logs -f backend frontend
+docker compose down
+docker compose down -v  # Remove também os dados e volumes de dependências
+```
 
-### Dev container
+Após editar lockfiles, sincronize as dependências:
 
-Após criar o `.env` da raiz, abra o projeto no VS Code e selecione **Dev Containers: Rebuild and Reopen in Container**. O workspace e `/app` compartilham o volume de dependências e o mesmo `.env`. No terminal do dev container:
+```sh
+docker compose run --rm backend composer install
+docker compose run --rm frontend npm ci
+```
+
+## Configuração
+
+O arquivo `.env` da raiz contém as configurações compartilhadas pelo Compose e
+não deve ser enviado ao repositório. `backend/.env.example` é o modelo.
+
+- `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD`: banco PostgreSQL;
+- `APP_KEY`: chave criptográfica gerada pelo Laravel;
+- `APP_URL`: URL pública ou local da API;
+- `FRONTEND_ORIGINS`: origens exatas do frontend, separadas por vírgula;
+- `VITE_API_BASE_URL`: URL opcional da API no frontend. Inclua `/api/v1`
+  quando estiver configurada.
+
+O CORS aceita somente as origens configuradas em `FRONTEND_ORIGINS`. Reinicie
+o backend depois de alterar a configuração. A configuração do Compose é voltada
+ao desenvolvimento, não à produção.
+
+## Estrutura do repositório
+
+```text
+.
+├── backend/           API Laravel e testes PHP
+├── frontend/          Interface Vue, testes e ferramentas de qualidade
+├── .devcontainer/     Ambiente VS Code sobre o Compose
+├── compose.yaml       Orquestração dos serviços locais
+├── Dockerfile.backend Imagem de desenvolvimento da API
+└── Dockerfile.frontend Imagem de desenvolvimento da interface
+```
+
+- [`backend/`](backend/) contém os módulos, migrations, seeders e documentação
+  da API.
+- [`frontend/`](frontend/) contém componentes Vue, estilos, testes e regras de
+  qualidade.
+- [`backend/routes/api.php`](backend/routes/api.php) registra os recursos
+  públicos sob o prefixo versionado `/api/v1`.
+- [`backend/app/Modules/`](backend/app/Modules/) agrupa funcionalidades por
+  capacidade.
+- [`compose.yaml`](compose.yaml) declara PostgreSQL, backend e frontend.
+
+O backend é uma aplicação modular implantável como um único processo. Funcionalidades
+devem ficar em seus próprios módulos, mantendo separação entre entrada HTTP,
+regras de aplicação/domínio e infraestrutura. Novas rotas públicas devem
+preservar os contratos das versões existentes.
+
+## API v1
+
+| Método | Caminho | Resposta |
+| --- | --- | --- |
+| `GET` | `/api/v1/health` | `200`, `{"status":"ok"}` |
+| `GET` | `/api/v1/people` | `200`, lista de pacientes |
+| `POST` | `/api/v1/people` | `201`, paciente cadastrado |
+| `GET` | `/api/v1/people/{id}` | `200`, paciente |
+| `PUT`/`PATCH` | `/api/v1/people/{id}` | `200`, paciente atualizado |
+| `DELETE` | `/api/v1/people/{id}` | `204`, sem conteúdo |
+
+```sh
+curl http://localhost:8000/api/v1/health
+curl http://localhost:8000/api/v1/people
+```
+
+O endpoint de saúde é uma verificação de liveness: confirma que o processo
+HTTP responde, mas não testa o banco nem outras dependências. Os contratos,
+campos e exemplos completos do recurso Paciente estão em
+[`backend/docs/pacient.md`](backend/docs/pacient.md).
+
+Novas rotas e operações devem seguir as convenções de
+[`backend/AGENTS.md`](backend/AGENTS.md) e ser cobertas por testes HTTP.
+
+## Testes e validação
+
+Com Docker Compose:
+
+```sh
+docker compose run --rm backend php artisan test
+docker compose run --rm backend composer format:test
+docker compose run --rm backend composer analyse
+docker compose run --rm frontend npm run check
+docker compose run --rm frontend npm run build
+```
+
+As suítes locais também podem ser executadas diretamente:
+
+```sh
+cd backend && composer test
+cd frontend && npm test
+```
+
+## Dev container
+
+Crie o `.env` da raiz, abra o repositório no VS Code e selecione
+**Dev Containers: Rebuild and Reopen in Container**. O terminal do dev container
+abre na raiz do workspace e pode controlar o backend e o frontend.
 
 ```sh
 cd backend
 php artisan --version
+php artisan test
 ```
-
-## Testes
-
-```sh
-docker compose run --rm backend php artisan test
-docker compose run --rm frontend npm test
-docker compose run --rm frontend npm run build
-```
-
-Os testes do backend usam SQLite em memória para isolamento; a aplicação executada pelo Compose usa PostgreSQL.
-
-## API v1
-
-| Método | Caminho | Resposta | Autenticação |
-| --- | --- | --- | --- |
-| GET | `/api/v1/health` | `200 OK`, `{"status":"ok"}` | Nenhuma |
-| GET | `/api/v1/people` | `200 OK`, lista de pessoas | Nenhuma |
-| POST | `/api/v1/people` | `201 Created`, pessoa cadastrada | Nenhuma |
-| GET | `/api/v1/people/{id}` | `200 OK`, pessoa | Nenhuma |
-| PUT/PATCH | `/api/v1/people/{id}` | `200 OK`, pessoa atualizada | Nenhuma |
-| DELETE | `/api/v1/people/{id}` | `204 No Content` | Nenhuma |
-
-```sh
-curl http://localhost:8000/api/v1/health
-```
-
-Este endpoint verifica que a aplicação responde; não verifica a conexão com o banco ou outros serviços.
-
-A documentação dos campos, validações, exemplos e respostas da entidade está
-em [`backend/docs/person.md`](backend/docs/person.md).
-
-No ambiente local, a documentação interativa das rotas públicas é gerada pelo
-Dedoc Scramble em <http://localhost:8000/docs/api>. A especificação OpenAPI
-fica em <http://localhost:8000/docs/api.json>. Novas classes e rotas da API
-devem seguir o padrão registrado em [`backend/AGENTS.md`](backend/AGENTS.md).
-
-## Estrutura e arquitetura
-
-- `backend/`: aplicação Laravel, com dependências e testes próprios.
-- `backend/routes/api.php`: fronteira HTTP da API, com prefixo de versão `v1` (além do prefixo `/api` do Laravel).
-- `backend/app/Modules/Health/`: primeiro módulo do monólito, responsável pelo endpoint de saúde.
-- `backend/config/`, `backend/database/`: configuração, migrations e infraestrutura compartilhada.
-- `frontend/`: aplicação Vue/Vite, dependências e testes próprios; consome a API por HTTP.
-- `compose.yaml` e `Dockerfile.*`: ambiente de desenvolvimento e banco PostgreSQL.
-
-O backend é um único processo implantável, organizado por módulos de capacidade. Novas funcionalidades devem ficar em seus próprios diretórios em `app/Modules`, separando a entrada HTTP das regras de aplicação/domínio e das implementações de infraestrutura conforme necessário. Módulos devem colaborar por contratos explícitos, sem depender de detalhes internos uns dos outros. Novas rotas públicas devem ser adicionadas sob a versão correspondente, mantendo o contrato de versões existentes. O frontend conhece apenas o contrato HTTP, não classes ou banco do backend.
