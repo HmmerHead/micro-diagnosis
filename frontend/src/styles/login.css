@@ -72,7 +72,7 @@
 }
 
 .login-notice {
-  margin: calc(-1 * var(--space-small)) 0 0;
+  margin: var(--space-medium) 0 0;
   color: var(--login-muted-color);
   font-size: var(--font-size-small);
 }

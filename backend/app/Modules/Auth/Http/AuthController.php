@@ -2,6 +2,7 @@
 
 namespace App\Modules\Auth\Http;
 
+use App\Models\User;
 use App\Modules\Auth\Http\Requests\LoginRequest;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Group;
@@ -26,7 +27,7 @@ class AuthController
         $credentials = $request->validated();
         $credentials['is_active'] = true;
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::attemptWhen($credentials, fn (User $user): bool => $user->doctor()->exists())) {
             throw ValidationException::withMessages([
                 'email' => 'Credenciais inválidas ou conta desativada.',
             ]);
@@ -45,7 +46,6 @@ class AuthController
         return response()->json([
             'name' => $user->name,
             'email' => $user->email,
-            'role' => $user->role,
             'csrf_token' => $request->session()->token(),
         ]);
     }

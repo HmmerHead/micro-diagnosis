@@ -19,7 +19,6 @@ it('logs in and logs out using the session CSRF token', async () => {
       json: async () => ({
         name: 'Maria',
         email: 'maria@example.com',
-        role: 'professional',
         csrf_token: 'rotated-token',
       }),
     })
@@ -63,7 +62,9 @@ it('shows invalid credentials without exposing backend details', async () => {
   await flushPromises()
   await wrapper.get('form').trigger('submit')
   await flushPromises()
-  expect(wrapper.get('[role="alert"]').text()).toContain('inválidos')
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    'Não foi possível entrar. Verifique o e-mail e a senha ou entre em contato com o administrador.',
+  )
   wrapper.unmount()
 })
 

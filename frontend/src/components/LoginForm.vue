@@ -4,7 +4,6 @@ import { onMounted, ref } from 'vue'
 interface SessionUser {
   name: string
   email: string
-  role: 'administrator' | 'professional'
 }
 
 const email = ref('')
@@ -56,7 +55,9 @@ async function login() {
       body: JSON.stringify({ email: email.value, password: password.value }),
     })
     if (response.status === 422)
-      throw new Error('E-mail ou senha inválidos, ou conta desativada.')
+      throw new Error(
+        'Não foi possível entrar. Verifique o e-mail e a senha ou entre em contato com o administrador.',
+      )
     if (response.status === 429)
       throw new Error('Muitas tentativas. Aguarde antes de tentar novamente.')
     if (!response.ok)

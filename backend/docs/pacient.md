@@ -23,10 +23,13 @@ e carregar os dados.
 
 ## Rotas da API v1
 
-Todas as rotas abaixo usam JSON e exigem uma sessão autenticada de conta ativa.
-O perfil profissional não pode excluir pacientes. O prefixo `/api` é aplicado
-automaticamente pelo Laravel. Sem sessão a resposta é `401`; sem permissão,
-`403`. Operações de alteração exigem token CSRF.
+Todas as rotas abaixo usam JSON e exigem uma sessão autenticada de conta médica
+ativa. Qualquer conta autorizada pode gerenciar todos os pacientes, inclusive
+excluí-los; ainda não existe isolamento por médico. A relação opcional com
+médico está preparada no banco e nos modelos, mas não é atribuída pela API.
+O prefixo `/api` é aplicado automaticamente pelo Laravel. Sem sessão a
+resposta é `401`; para conta inativa ou sem médico, `403`. Operações de
+alteração exigem token CSRF.
 
 | Método | Caminho | Ação | Resposta |
 | --- | --- | --- | --- |

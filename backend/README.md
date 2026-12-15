@@ -58,10 +58,12 @@ alcançável pelo host. Não reutilize em produção a senha do arquivo de exemp
 | `PUT`/`PATCH` | `/api/v1/pacients/{id}` | Atualiza paciente |
 | `DELETE` | `/api/v1/pacients/{id}` | Remove paciente |
 
-Os endpoints de pacientes exigem sessão de conta ativa. O perfil
-`administrator` tem acesso completo; `professional` não pode excluir. O login
-e o logout utilizam token CSRF e cookie na mesma origem. Consulte o README da
-raiz para configuração, gestão de contas e cuidados de implantação.
+Os endpoints de pacientes exigem sessão de conta médica ativa. Toda conta
+autorizada pode gerenciar todos os pacientes, inclusive excluí-los; ainda não
+há isolamento por médico. A relação opcional médico–pacientes existe apenas
+nos modelos e no banco, sem atribuição pela API. O login e o logout utilizam
+token CSRF e cookie na mesma origem. Consulte o README da raiz para
+configuração, gestão de contas e cuidados de implantação.
 
 O health check é um teste de liveness e não verifica PostgreSQL ou outras
 dependências. Consulte [`docs/pacient.md`](docs/pacient.md) para validações,

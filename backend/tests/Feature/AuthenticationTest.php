@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Doctor\Models\Doctor;
 use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -23,20 +25,21 @@ class AuthenticationTest extends TestCase
 
     public function test_login_session_and_logout(): void
     {
-        User::factory()->create(['email' => 'user@example.com', 'password' => 'correct-password']);
+        User::factory()->has(Doctor::factory())->create(['email' => 'user@example.com', 'password' => 'correct-password']);
         $this->getJson('/api/v1/auth/csrf')->assertOk()->assertJsonStructure(['token']);
         $this->postJson('/api/v1/auth/login', ['email' => 'user@example.com', 'password' => 'wrong'])
             ->assertUnprocessable();
         $this->postJson('/api/v1/auth/login', ['email' => 'user@example.com', 'password' => 'correct-password'])
-            ->assertOk()->assertJsonPath('email', 'user@example.com')->assertJsonStructure(['csrf_token']);
-        $this->getJson('/api/v1/auth/user')->assertOk();
+            ->assertOk()->assertJsonPath('email', 'user@example.com')->assertJsonStructure(['csrf_token'])
+            ->assertJsonMissingPath('role');
+        $this->getJson('/api/v1/auth/user')->assertOk()->assertJsonMissingPath('role');
         $this->postJson('/api/v1/auth/logout')->assertNoContent();
         $this->getJson('/api/v1/auth/user')->assertUnauthorized();
     }
 
     public function test_inactive_accounts_cannot_login_or_continue_using_a_session(): void
     {
-        $user = User::factory()->create([
+        $user = User::factory()->has(Doctor::factory())->create([
             'email' => 'inactive@example.com',
             'password' => 'correct-password',
             'is_active' => false,
@@ -46,22 +49,38 @@ class AuthenticationTest extends TestCase
         $this->actingAs($user)->getJson('/api/v1/pacients')->assertForbidden();
     }
 
-    public function test_professional_can_manage_but_not_delete_patients(): void
+    public function test_deactivated_account_cannot_continue_using_its_session(): void
     {
-        $user = User::factory()->create(['role' => 'professional']);
-        $pacient = Pacient::factory()->create();
-        $this->actingAs($user);
-        $this->getJson('/api/v1/pacients')->assertOk();
-        $this->postJson('/api/v1/pacients', ['name' => 'Maria', 'age' => 30])->assertCreated();
-        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['age' => 40])->assertOk();
-        $this->deleteJson("/api/v1/pacients/{$pacient->id}")->assertForbidden();
-        $this->assertDatabaseHas('pacients', ['id' => $pacient->id]);
+        $user = User::factory()->has(Doctor::factory())->create(['password' => 'correct-password']);
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'correct-password'])
+            ->assertOk();
+        $user->update(['is_active' => false]);
+        Auth::forgetGuards();
+
+        $this->getJson('/api/v1/auth/user')->assertForbidden();
+        $this->getJson('/api/v1/pacients')->assertForbidden();
     }
 
-    public function test_unknown_role_is_denied(): void
+    public function test_active_doctor_can_manage_all_patients(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'unknown']))
-            ->getJson('/api/v1/pacients')->assertForbidden();
+        $user = User::factory()->has(Doctor::factory())->create();
+        $otherDoctor = Doctor::factory()->create();
+        $pacient = Pacient::factory()->create(['doctor_id' => $otherDoctor->id]);
+        $this->actingAs($user);
+        $this->getJson('/api/v1/pacients')->assertOk()->assertJsonCount(1)
+            ->assertJsonMissingPath('0.doctor_id');
+        $this->postJson('/api/v1/pacients', ['name' => 'Maria', 'age' => 30])->assertCreated();
+        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['age' => 40])->assertOk();
+        $this->deleteJson("/api/v1/pacients/{$pacient->id}")->assertNoContent();
+        $this->assertDatabaseMissing('pacients', ['id' => $pacient->id]);
+    }
+
+    public function test_user_without_doctor_cannot_login_or_use_a_session(): void
+    {
+        $user = User::factory()->create(['password' => 'correct-password']);
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'correct-password'])
+            ->assertUnprocessable();
+        $this->actingAs($user)->getJson('/api/v1/pacients')->assertForbidden();
     }
 
     public function test_login_attempts_are_limited(): void

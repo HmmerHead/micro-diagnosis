@@ -29,14 +29,12 @@ class ManageUser extends Command
     {
         $user = User::query()->where('email', $email)->first();
         $action = $user
-            ? $this->choice('Ação', ['alterar perfil', 'redefinir senha e ativar', 'desativar'], 0)
+            ? $this->choice('Ação', ['redefinir senha e ativar', 'desativar'], 0)
             : 'criar';
 
         if ($action === 'desativar') {
             $user->update(['is_active' => false]);
             $this->revokeSessions($user);
-        } elseif ($action === 'alterar perfil') {
-            $user->update(['role' => $this->choice('Perfil', ['administrator', 'professional'])]);
         } elseif (! $this->setPassword($user, $email)) {
             return self::FAILURE;
         }
@@ -57,7 +55,10 @@ class ManageUser extends Command
         }
 
         if ($user) {
-            $user->update(['password' => $password, 'is_active' => true]);
+            DB::transaction(function () use ($user, $password): void {
+                $user->update(['password' => $password, 'is_active' => true]);
+                $user->doctor()->firstOrCreate();
+            });
             $this->revokeSessions($user);
 
             return true;
@@ -69,13 +70,15 @@ class ManageUser extends Command
 
             return false;
         }
-        User::query()->create([
-            'name' => trim($name),
-            'email' => $email,
-            'password' => $password,
-            'role' => $this->choice('Perfil', ['administrator', 'professional']),
-            'is_active' => true,
-        ]);
+        DB::transaction(function () use ($name, $email, $password): void {
+            $user = User::query()->create([
+                'name' => trim($name),
+                'email' => $email,
+                'password' => $password,
+                'is_active' => true,
+            ]);
+            $user->doctor()->create();
+        });
 
         return true;
     }

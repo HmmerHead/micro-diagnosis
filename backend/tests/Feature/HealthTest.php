@@ -20,7 +20,11 @@ class HealthTest extends TestCase
             ->assertJsonPath('paths./auth/user.get.operationId', 'auth.user')
             ->assertJsonPath('paths./auth/logout.post.operationId', 'auth.logout')
             ->assertJsonPath('paths./pacients.get.operationId', 'pacients.list')
-            ->assertJsonPath('paths./pacients.post.operationId', 'pacients.create');
+            ->assertJsonPath('paths./pacients.post.operationId', 'pacients.create')
+            ->assertJsonPath('paths./pacients/{pacient}.delete.operationId', 'pacients.delete')
+            ->assertJsonStructure(['paths' => ['/pacients/{pacient}' => [
+                'delete' => ['responses' => ['204', '401', '403', '404']],
+            ]]]);
     }
 
     public function test_health_endpoint_returns_json_without_a_database(): void
