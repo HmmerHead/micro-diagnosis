@@ -22,7 +22,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('access-application', fn (User $user): bool => $user->is_active
-            && in_array($user->role, ['administrator', 'professional'], true));
-        Gate::define('delete-pacients', fn (User $user): bool => $user->role === 'administrator');
+            && $user->doctor()->exists());
     }
 }

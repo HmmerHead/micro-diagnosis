@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Doctor\Models\Doctor;
 use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -14,7 +15,7 @@ class PacientTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create(['role' => 'administrator']));
+        $this->actingAs(User::factory()->has(Doctor::factory())->create());
     }
 
     public function test_pacients_can_be_listed_and_a_pacient_can_be_retrieved(): void
@@ -36,10 +37,12 @@ class PacientTest extends TestCase
 
     public function test_a_pacient_can_be_created(): void
     {
+        $doctor = Doctor::factory()->create();
         $this->postJson('/api/v1/pacients', [
             'name' => 'Carla Mendes',
             'age' => 27,
             'observation' => 'Primeiro atendimento.',
+            'doctor_id' => $doctor->id,
         ])
             ->assertCreated()
             ->assertJsonPath('name', 'Carla Mendes')
@@ -50,6 +53,7 @@ class PacientTest extends TestCase
             'name' => 'Carla Mendes',
             'age' => 27,
             'observation' => 'Primeiro atendimento.',
+            'doctor_id' => null,
         ]);
     }
 

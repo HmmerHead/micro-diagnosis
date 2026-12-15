@@ -15,9 +15,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/auth/logout', [AuthController::class, 'logout']);
             Route::apiResource('pacients', PacientController::class, [
                 'parameters' => ['pacients' => 'pacient'],
-            ])->except('destroy');
-            Route::delete('/pacients/{pacient}', [PacientController::class, 'destroy'])
-                ->middleware('can:delete-pacients');
+            ]);
         });
     });
 });

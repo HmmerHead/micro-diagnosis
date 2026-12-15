@@ -32,18 +32,32 @@ docker compose exec backend php artisan user:manage admin@example.com
 docker compose up -d nginx
 ```
 
-O comando de usuário solicita senha e perfil interativamente. Não execute
-seeders de demonstração em produção. Não gere outra chave para uma instalação
+O comando de usuário solicita nome e senha interativamente e cria uma conta
+vinculada a um médico. Nos ambientes `local` e `testing`, o seeder cria também
+a conta ativa `medico@example.com` com a senha `senha-para-testes`; essa conta
+não é criada em `production`. Não execute seeders de demonstração em produção.
+Não gere outra chave para uma instalação
 existente: mantenha a chave original e faça backup.
 
 Para atualizar um ambiente já existente, faça backup e revise os usuários antes
-de aplicar migrations: a migration de perfis atribui administrador às contas
-existentes e desativa a conta de exemplo. A configuração mantém o volume
+de aplicar migrations: cada conta existente receberá um médico vinculado; os
+pacientes existentes permanecerão sem vínculo. A coluna de perfis será removida:
+seus valores só poderão ser restaurados a partir de backup. A migration antiga
+de acesso desativa a conta de exemplo ao ser aplicada. A configuração mantém o volume
 `postgres_data` existente. Arquivos anteriormente guardados em
 `backend/storage/app` não são copiados automaticamente para o novo volume
 `backend_storage`: faça backup e migre-os antes de remover o ambiente antigo.
-Depois de atualizar as imagens, aplique as migrations explicitamente e suba o
-Nginx com os mesmos comandos acima.
+O código e as migrations são copiados para as imagens durante o build; alterar
+um arquivo local não atualiza os containers existentes. Após o backup, atualize
+as imagens e aplique as migrations durante uma janela de manutenção:
+
+```sh
+docker compose build backend nginx
+docker compose up -d db
+docker compose run --rm --no-deps backend php artisan migrate --force
+docker compose up -d backend nginx
+docker compose exec backend php artisan migrate:status
+```
 
 Ao substituir a pilha antiga, revise os containers órfãos do projeto e use
 `docker compose up -d --build --remove-orphans` para remover o antigo serviço
@@ -116,13 +130,17 @@ política de acesso, recuperação de senha, MFA e avaliação de segurança e
 privacidade apropriada aos dados de pacientes. Não exponha a configuração HTTP
 atual diretamente na internet.
 
-## Autenticação e perfis
+## Autenticação
 
 O login usa cookie de sessão e token CSRF na mesma origem. A API de pacientes
-requer uma conta ativa: `administrator` pode consultar, criar, alterar e excluir;
-`professional` pode consultar, criar e alterar, mas não excluir. Requisições sem
-sessão retornam `401`, e exclusões sem permissão retornam `403`. Isso altera o
-contrato anteriormente público da API.
+requer uma conta médica ativa. Todas as contas médicas ativas podem consultar,
+criar, alterar e excluir todos os pacientes; ainda não há isolamento por médico
+nem perfis de acesso. Requisições sem sessão retornam `401`; contas inativas ou
+sem médico vinculado recebem `403` em sessões existentes.
+
+O modelo permite associar vários pacientes a um médico, mas essa associação
+ainda não é configurável pela API nem limita o acesso. Nos ambientes `local` e
+`testing`, o seeder cria uma conta médica ativa somente para desenvolvimento.
 
 Para administrar usuários existentes, execute novamente `php artisan
 user:manage email@exemplo.com` no serviço backend e escolha a ação interativa.
