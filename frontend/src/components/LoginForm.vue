@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 interface SessionUser {
   name: string
   email: string
 }
+
+const emit = defineEmits<{ 'session-change': [token: string | null] }>()
 
 const email = ref('')
 const password = ref('')
@@ -96,6 +98,10 @@ async function logout() {
     busy.value = false
   }
 }
+
+watch([user, token], () =>
+  emit('session-change', user.value ? token.value : null),
+)
 
 onMounted(initialize)
 </script>

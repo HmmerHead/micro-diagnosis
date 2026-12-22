@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Modules\Doctor\Models\Doctor;
 use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,16 +11,19 @@ class PacientTest extends TestCase
 {
     use RefreshDatabase;
 
+    private Doctor $doctor;
+
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->has(Doctor::factory())->create());
+        $this->doctor = Doctor::factory()->create();
+        $this->actingAs($this->doctor->user);
     }
 
     public function test_pacients_can_be_listed_and_a_pacient_can_be_retrieved(): void
     {
-        $firstPacient = Pacient::factory()->create(['name' => 'Ana Souza']);
-        Pacient::factory()->create(['name' => 'Bruno Lima']);
+        $firstPacient = Pacient::factory()->for($this->doctor)->create(['name' => 'Ana Souza']);
+        Pacient::factory()->for($this->doctor)->create(['name' => 'Bruno Lima']);
 
         $this->getJson('/api/v1/pacients')
             ->assertOk()
@@ -37,14 +39,16 @@ class PacientTest extends TestCase
 
     public function test_a_pacient_can_be_created(): void
     {
-        $doctor = Doctor::factory()->create();
+        $other = Doctor::factory()->create();
         $this->postJson('/api/v1/pacients', [
             'name' => 'Carla Mendes',
             'age' => 27,
             'observation' => 'Primeiro atendimento.',
-            'doctor_id' => $doctor->id,
+            'tipo' => 'tres',
+            'doctor_id' => $other->id,
         ])
             ->assertCreated()
+            ->assertJsonPath('tipo', 'tres')
             ->assertJsonPath('name', 'Carla Mendes')
             ->assertJsonPath('age', 27)
             ->assertJsonPath('observation', 'Primeiro atendimento.');
@@ -53,7 +57,8 @@ class PacientTest extends TestCase
             'name' => 'Carla Mendes',
             'age' => 27,
             'observation' => 'Primeiro atendimento.',
-            'doctor_id' => null,
+            'tipo' => 'tres',
+            'doctor_id' => $this->doctor->id,
         ]);
     }
 
@@ -62,14 +67,15 @@ class PacientTest extends TestCase
         $this->postJson('/api/v1/pacients', [
             'name' => '',
             'age' => 151,
+            'tipo' => 'cinco',
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'age']);
+            ->assertJsonValidationErrors(['name', 'age', 'tipo']);
     }
 
     public function test_a_pacient_can_be_updated_partially(): void
     {
-        $pacient = Pacient::factory()->create([
+        $pacient = Pacient::factory()->for($this->doctor)->create([
             'name' => 'Ana Souza',
             'age' => 34,
             'observation' => null,
@@ -85,7 +91,7 @@ class PacientTest extends TestCase
 
     public function test_a_pacient_can_be_deleted(): void
     {
-        $pacient = Pacient::factory()->create();
+        $pacient = Pacient::factory()->for($this->doctor)->create();
 
         $this->deleteJson("/api/v1/pacients/{$pacient->id}")
             ->assertNoContent();
@@ -97,5 +103,29 @@ class PacientTest extends TestCase
     {
         $this->getJson('/api/v1/pacients/999')
             ->assertNotFound();
+    }
+
+    public function test_a_pacient_tipo_can_be_updated(): void
+    {
+        $pacient = Pacient::factory()->for($this->doctor)->create(['tipo' => 'um']);
+
+        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['tipo' => 'quatro'])
+            ->assertOk()
+            ->assertJsonPath('tipo', 'quatro');
+        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['tipo' => 'seis'])
+            ->assertUnprocessable();
+    }
+
+    public function test_doctors_only_access_their_own_pacients(): void
+    {
+        $own = Pacient::factory()->for($this->doctor)->create();
+        $foreign = Pacient::factory()->for(Doctor::factory())->create();
+        Pacient::factory()->create();
+
+        $this->getJson('/api/v1/pacients')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $own->id);
+        $this->getJson("/api/v1/pacients/{$foreign->id}")->assertNotFound();
+        $this->patchJson("/api/v1/pacients/{$foreign->id}", ['age' => 1])->assertNotFound();
+        $this->deleteJson("/api/v1/pacients/{$foreign->id}")->assertNotFound();
+        $this->assertDatabaseHas('pacients', ['id' => $foreign->id]);
     }
 }

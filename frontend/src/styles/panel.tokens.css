@@ -1,0 +1,12 @@
+.panel {
+  --panel-max-width: 46rem;
+  --panel-padding: var(--space-extra-large);
+  --panel-background: var(--color-surface);
+  --panel-border: var(--color-border-subtle);
+  --panel-input-border: var(--color-border);
+  --panel-accent: var(--color-primary);
+  --panel-muted-color: var(--color-text-muted);
+  --panel-disabled-background: var(--color-disabled-background);
+  --panel-disabled-text: var(--color-disabled-text);
+  --panel-shadow: 0 1rem 2.5rem var(--color-shadow);
+}

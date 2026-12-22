@@ -2,14 +2,16 @@
 
 namespace App\Modules\Pacient\Http\Requests;
 
+use App\Modules\Pacient\Enums\PacientTipo;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StorePacientRequest extends FormRequest
 {
     /**
      * Regras do payload usado ao cadastrar um paciente.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
@@ -17,6 +19,7 @@ class StorePacientRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'age' => ['required', 'integer', 'min:0', 'max:150'],
             'observation' => ['nullable', 'string'],
+            'tipo' => ['required', Rule::enum(PacientTipo::class)],
         ];
     }
 }

@@ -20,6 +20,7 @@ class HealthTest extends TestCase
             ->assertJsonPath('paths./auth/user.get.operationId', 'auth.user')
             ->assertJsonPath('paths./auth/logout.post.operationId', 'auth.logout')
             ->assertJsonPath('paths./pacients.get.operationId', 'pacients.list')
+            ->assertJsonPath('paths./dashboard.get.operationId', 'dashboard.show')
             ->assertJsonPath('paths./pacients.post.operationId', 'pacients.create')
             ->assertJsonPath('paths./pacients/{pacient}.delete.operationId', 'pacients.delete')
             ->assertJsonStructure(['paths' => ['/pacients/{pacient}' => [

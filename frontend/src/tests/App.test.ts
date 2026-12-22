@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../App.vue'
 
+const emptyDashboard = { total: 0, ranking_por_tipo: [], pacientes: [] }
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -22,6 +24,7 @@ it('logs in and logs out using the session CSRF token', async () => {
         csrf_token: 'rotated-token',
       }),
     })
+    .mockResolvedValueOnce({ ok: true, json: async () => emptyDashboard })
     .mockResolvedValueOnce({ ok: true })
     .mockResolvedValueOnce({
       ok: true,
@@ -39,10 +42,11 @@ it('logs in and logs out using the session CSRF token', async () => {
   expect(fetchMock.mock.calls[2][1].headers['X-CSRF-TOKEN']).toBe('csrf-token')
   await wrapper.get('.login-form button[type="button"]').trigger('click')
   await flushPromises()
-  expect(fetchMock.mock.calls[3][1].headers['X-CSRF-TOKEN']).toBe(
+  expect(fetchMock.mock.calls[4][1].headers['X-CSRF-TOKEN']).toBe(
     'rotated-token',
   )
   expect(wrapper.find('form').exists()).toBe(true)
+  expect(wrapper.find('.app-nav').exists()).toBe(false)
   wrapper.unmount()
 })
 

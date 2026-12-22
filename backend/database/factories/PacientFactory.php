@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Modules\Pacient\Enums\PacientTipo;
 use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -21,6 +22,7 @@ class PacientFactory extends Factory
             'name' => fake()->name(),
             'age' => fake()->numberBetween(0, 100),
             'observation' => fake()->optional()->sentence(),
+            'tipo' => fake()->randomElement(PacientTipo::cases()),
         ];
     }
 }

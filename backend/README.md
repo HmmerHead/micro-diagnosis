@@ -57,11 +57,12 @@ alcançável pelo host. Não reutilize em produção a senha do arquivo de exemp
 | `GET` | `/api/v1/pacients/{id}` | Consulta paciente |
 | `PUT`/`PATCH` | `/api/v1/pacients/{id}` | Atualiza paciente |
 | `DELETE` | `/api/v1/pacients/{id}` | Remove paciente |
+| `GET` | `/api/v1/dashboard` | Resumo e ranking por tipo |
 
-Os endpoints de pacientes exigem sessão de conta médica ativa. Toda conta
-autorizada pode gerenciar todos os pacientes, inclusive excluí-los; ainda não
-há isolamento por médico. A relação opcional médico–pacientes existe apenas
-nos modelos e no banco, sem atribuição pela API. O login e o logout utilizam
+Os endpoints de pacientes exigem sessão de conta médica ativa e cada médico
+acessa somente os próprios pacientes (o cadastro os vincula ao médico logado).
+`GET /api/v1/dashboard` retorna o total, o ranking dos tipos e os pacientes
+ordenados por tipo. O login e o logout utilizam
 token CSRF e cookie na mesma origem. Consulte o README da raiz para
 configuração, gestão de contas e cuidados de implantação.
 

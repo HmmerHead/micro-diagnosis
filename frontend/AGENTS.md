@@ -27,8 +27,10 @@ desenvolvimento; o navegador conversa com o backend exclusivamente por HTTP.
 - Mantenha a aplicação desacoplada dos detalhes internos do backend: integração
   e contratos são feitos pela API HTTP, não por classes ou acesso direto ao
   banco.
-- A aplicação possui login e logout por sessão, mas ainda não possui interface
-  de gerenciamento de pacientes.
+- A aplicação possui login e logout por sessão e, autenticado, o médico usa o
+  dashboard (`DashboardPanel.vue`, ranking por tipo) e o cadastro de pacientes
+  (`PacientManager.vue`). Chamadas à API ficam em `src/api.ts`; o token CSRF vem
+  do evento `session-change` do `LoginForm.vue`.
 - A API usa a mesma origem: o Nginx encaminha `/api` ao PHP-FPM em todas as
   implantações Compose.
 - Siga as regras de variáveis visuais e temas em `docs/estilos.md`.
