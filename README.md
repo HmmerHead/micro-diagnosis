@@ -133,13 +133,12 @@ atual diretamente na internet.
 ## Autenticação
 
 O login usa cookie de sessão e token CSRF na mesma origem. A API de pacientes
-requer uma conta médica ativa. Todas as contas médicas ativas podem consultar,
-criar, alterar e excluir todos os pacientes; ainda não há isolamento por médico
-nem perfis de acesso. Requisições sem sessão retornam `401`; contas inativas ou
+requer uma conta médica ativa. Cada médico consulta, cria, altera e exclui
+somente os próprios pacientes; não há perfis de acesso. Requisições sem sessão retornam `401`; contas inativas ou
 sem médico vinculado recebem `403` em sessões existentes.
 
-O modelo permite associar vários pacientes a um médico, mas essa associação
-ainda não é configurável pela API nem limita o acesso. Nos ambientes `local` e
+O cadastro vincula o paciente ao médico autenticado; pacientes antigos sem
+médico não aparecem na API. Nos ambientes `local` e
 `testing`, o seeder cria uma conta médica ativa somente para desenvolvimento.
 
 Para administrar usuários existentes, execute novamente `php artisan
@@ -187,6 +186,7 @@ preservar os contratos das versões existentes.
 | `GET` | `/api/v1/pacients/{id}` | `200`, paciente |
 | `PUT`/`PATCH` | `/api/v1/pacients/{id}` | `200`, paciente atualizado |
 | `DELETE` | `/api/v1/pacients/{id}` | `204`, sem conteúdo |
+| `GET` | `/api/v1/dashboard` | `200`, total, ranking por tipo e pacientes ordenados por tipo |
 
 ```sh
 curl http://localhost:5173/api/v1/health

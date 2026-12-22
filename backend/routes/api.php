@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Auth\Http\AuthController;
+use App\Modules\Dashboard\Http\DashboardController;
 use App\Modules\Health\Http\HealthController;
 use App\Modules\Pacient\Http\PacientController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,7 @@ Route::prefix('v1')->group(function (): void {
         Route::middleware(['auth', 'can:access-application'])->group(function (): void {
             Route::get('/auth/user', [AuthController::class, 'user']);
             Route::post('/auth/logout', [AuthController::class, 'logout']);
+            Route::get('/dashboard', DashboardController::class.'@show');
             Route::apiResource('pacients', PacientController::class, [
                 'parameters' => ['pacients' => 'pacient'],
             ]);

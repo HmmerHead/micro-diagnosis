@@ -13,6 +13,7 @@ sob a versão `v1`.
 | `name` | texto | Obrigatório no cadastro, até 255 caracteres |
 | `age` | inteiro | Obrigatório no cadastro, de 0 a 150 anos |
 | `observation` | texto ou nulo | Opcional |
+| `tipo` | enum | Obrigatório no cadastro: `um`, `dois`, `tres` ou `quatro` (Um, Dois, Três, Quatro); padrão `um` no banco |
 | `created_at`, `updated_at` | data/hora | Gerenciados pelo Laravel |
 
 A tabela `pacients` é criada pela migration
@@ -24,9 +25,9 @@ e carregar os dados.
 ## Rotas da API v1
 
 Todas as rotas abaixo usam JSON e exigem uma sessão autenticada de conta médica
-ativa. Qualquer conta autorizada pode gerenciar todos os pacientes, inclusive
-excluí-los; ainda não existe isolamento por médico. A relação opcional com
-médico está preparada no banco e nos modelos, mas não é atribuída pela API.
+ativa. Cada médico lista e gerencia somente os próprios pacientes: o cadastro
+vincula o paciente ao médico autenticado (`doctor_id` não é aceito no payload)
+e pacientes de outros médicos ou sem médico retornam `404`.
 O prefixo `/api` é aplicado automaticamente pelo Laravel. Sem sessão a
 resposta é `401`; para conta inativa ou sem médico, `403`. Operações de
 alteração exigem token CSRF.
@@ -45,7 +46,7 @@ Após o login, use o novo `csrf_token` retornado na resposta. O cliente deve
 conservar o cookie de sessão. Consulte o README da raiz para
 criação de contas e configuração.
 
-O objeto retornado contém `id`, `name`, `age`, `observation`, `created_at` e
+O objeto retornado contém `id`, `name`, `age`, `observation`, `tipo`, `created_at` e
 `updated_at`. `observation` pode ser omitido ou enviado como `null`. Em
 atualizações, somente os campos enviados são alterados; um campo `observation`
 explicitamente `null` limpa a observação. Campos desconhecidos não são
@@ -54,7 +55,15 @@ persistidos.
 Dados inválidos retornam `422 Unprocessable Entity` com detalhes por campo.
 Um paciente inexistente retorna `404 Not Found`.
 
+## Dashboard
+
+`GET /api/v1/dashboard` retorna, para o médico autenticado: `total` de pacientes,
+`ranking_por_tipo` (os quatro tipos ordenados por quantidade de pacientes, com
+desempate pelo tipo maior, cada item com `tipo`, `label`, `total` e `posicao`) e
+`pacientes` (pacientes ordenados do tipo Quatro ao Um e, em seguida, por nome).
+
 ## Testes
 
 Os testes de integração estão em `tests/Feature/PacientTest.php` e usam SQLite
-em memória. Execute `php artisan test --filter=PacientTest`.
+em memória. Execute `php artisan test --filter=PacientTest`; o dashboard é coberto por
+`tests/Feature/DashboardTest.php`.

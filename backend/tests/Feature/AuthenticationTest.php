@@ -61,15 +61,14 @@ class AuthenticationTest extends TestCase
         $this->getJson('/api/v1/pacients')->assertForbidden();
     }
 
-    public function test_active_doctor_can_manage_all_patients(): void
+    public function test_active_doctor_can_manage_only_own_patients(): void
     {
         $user = User::factory()->has(Doctor::factory())->create();
-        $otherDoctor = Doctor::factory()->create();
-        $pacient = Pacient::factory()->create(['doctor_id' => $otherDoctor->id]);
+        $pacient = Pacient::factory()->create(['doctor_id' => $user->doctor->id]);
         $this->actingAs($user);
         $this->getJson('/api/v1/pacients')->assertOk()->assertJsonCount(1)
             ->assertJsonMissingPath('0.doctor_id');
-        $this->postJson('/api/v1/pacients', ['name' => 'Maria', 'age' => 30])->assertCreated();
+        $this->postJson('/api/v1/pacients', ['name' => 'Maria', 'age' => 30, 'tipo' => 'dois'])->assertCreated();
         $this->patchJson("/api/v1/pacients/{$pacient->id}", ['age' => 40])->assertOk();
         $this->deleteJson("/api/v1/pacients/{$pacient->id}")->assertNoContent();
         $this->assertDatabaseMissing('pacients', ['id' => $pacient->id]);
