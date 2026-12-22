@@ -28,11 +28,25 @@ dentro de `app/Modules`.
 Na raiz do repositório, a forma recomendada é usar Docker Compose:
 
 ```sh
-docker compose up -d --build
+make dev
 ```
 
 A configuração inicial da chave, banco e conta está no README da raiz.
 O backend fica disponível através do Nginx em <http://localhost:5173/api/v1>.
+O modo de desenvolvimento monta `backend/` no container, portanto mudanças PHP
+são lidas nas próximas requisições sem rebuild. Recompile a imagem somente após
+alterar dependências, o Dockerfile ou o ambiente:
+
+```sh
+make backend-rebuild
+```
+
+Para validar o backend sem instalar PHP ou Composer no host:
+
+```sh
+make backend-check
+```
+
 Para executar sem Compose, instale as dependências e configure o banco diretamente:
 
 ```sh

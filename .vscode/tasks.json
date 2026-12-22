@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Dev: iniciar",
+      "type": "shell",
+      "command": "make dev",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: parar",
+      "type": "shell",
+      "command": "make dev-stop",
+      "problemMatcher": []
+    },
+    {
+      "label": "Dev: logs",
+      "type": "shell",
+      "command": "make dev-logs",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: recompilar",
+      "type": "shell",
+      "command": "make frontend-rebuild",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: recompilar",
+      "type": "shell",
+      "command": "make backend-rebuild",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Nginx: recompilar",
+      "type": "shell",
+      "command": "make nginx-rebuild",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Frontend: validar",
+      "type": "shell",
+      "command": "make frontend-check",
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend: validar",
+      "type": "shell",
+      "command": "make backend-check",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

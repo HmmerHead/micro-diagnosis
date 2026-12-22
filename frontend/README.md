@@ -14,26 +14,44 @@ Docker usa Node 24 Alpine. O Vite aceita os seguintes modos principais:
 
 ## Instalação e execução
 
-Pela raiz do repositório:
+Pela raiz do projeto, execute:
 
 ```sh
-docker compose up -d --build
+make dev
 ```
 
-Ou diretamente neste diretório:
+Abra <http://localhost:5173> e mantenha os containers em execução. A URL é única
+para frontend e API:
+
+- o Nginx encaminha as páginas ao serviço Vite;
+- o Vite observa os arquivos de `frontend/` e aplica HMR ao salvar;
+- o Nginx encaminha `/api` diretamente ao backend Laravel.
+
+Não execute outro servidor Vite nem use outra porta. As dependências são
+instaladas dentro do container ao iniciar o serviço.
+
+Para acompanhar o processo:
 
 ```sh
-npm ci
-npm run dev
+make dev-logs
 ```
 
-O Nginx serve o frontend compilado em <http://localhost:5173>. Após mudanças
-no código, execute `docker compose up -d --build nginx` para gerar uma nova
-imagem. Para executar o Vite separadamente com atualização automática:
+Para parar a pilha sem apagar banco ou uploads:
 
 ```sh
-npm run dev -- --host 0.0.0.0
+make dev-stop
 ```
+
+### Rebuild de validação
+
+```sh
+make frontend-rebuild
+```
+
+Esse comando compila o frontend e troca o Nginx para o bundle de produção em
+<http://localhost:5173>. Use-o para validar o resultado final, mudanças no
+Dockerfile ou em dependências. Ele não é necessário para cada alteração em
+`src/`. Execute `make dev` novamente para reativar o hot reload.
 
 ## Estrutura
 
@@ -61,9 +79,10 @@ sessão; ainda não há interface de gerenciamento de pacientes.
 ## Integração com a API
 
 O frontend usa `/api/v1` na mesma origem, com cookie de sessão e token CSRF.
-No Compose, o Nginx encaminha a API ao PHP-FPM. Ao executar Vite separadamente,
-mantenha o Nginx ativo na porta 5173; o Vite usará outra porta. O destino do
-proxy pode ser alterado por `VITE_PROXY_TARGET`, reiniciando o Vite em seguida.
+No modo de desenvolvimento, o Nginx recebe todas as chamadas. Ele encaminha
+`/api` ao PHP-FPM e o restante ao Vite; o mesmo proxy também encaminha a conexão
+WebSocket usada pelo HMR. No modo compilado, o Nginx serve diretamente os
+arquivos de `dist/`.
 
 ## Comandos
 
@@ -115,5 +134,6 @@ Novos componentes devem ter estilos separados em `src/styles/` e tokens próprio
 somente quando representarem valores realmente específicos do componente.
 Verifique contraste, foco visível, temas claro/escuro e telas estreitas.
 
-Os usuários de VS Code podem instalar as extensões recomendadas e usar as tasks
-`Frontend: check`, `Frontend: tests` e `Frontend: dev`.
+Os usuários de VS Code podem usar **Tasks: Run Task**. As tasks versionadas na
+raiz incluem `Dev: iniciar`, `Dev: parar`, `Dev: logs`, além das opções de
+rebuild e validação de cada serviço.

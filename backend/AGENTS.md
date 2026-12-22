@@ -50,9 +50,11 @@ no ambiente da aplicação; os testes de backend usam SQLite em memória.
 
 ## Desenvolvimento e validação
 
-Na raiz do repositório, o Compose fornece backend, frontend e PostgreSQL. Os
-comandos abaixo também podem ser executados localmente a partir deste
-diretório, com as dependências e o banco configurados:
+Na raiz do repositório, `make dev` fornece backend, frontend e PostgreSQL. O
+código PHP fica montado no container e é lido sem rebuild. Execute
+`make backend-rebuild` ao alterar dependências, Dockerfile ou configuração, e
+`make backend-check` antes de concluir. Os comandos abaixo também podem ser
+executados localmente a partir deste diretório:
 
 ```sh
 composer install

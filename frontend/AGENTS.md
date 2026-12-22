@@ -37,13 +37,12 @@ desenvolvimento; o navegador conversa com o backend exclusivamente por HTTP.
 
 ## Desenvolvimento e validação
 
-Use Node.js e npm. A partir deste diretório:
+Na raiz do repositório, use o ambiente com hot reload:
 
 ```sh
-npm ci
-npm run dev
-npm test
-npm run build
+make dev
+make frontend-check
+make frontend-rebuild
 ```
 
 ## Padrão de código
@@ -61,9 +60,9 @@ npm run build
 - Não introduza dependências circulares ou violações de arquitetura. Execute
   `npm run deps:check` após mudanças de módulos.
 
-Antes de concluir uma alteração, execute `npm run check` e `npm run build`.
-Corrija a causa da falha em vez de desativar regras ou aceitar exceções amplas.
+Antes de concluir uma alteração, execute `make frontend-check` e
+`make frontend-rebuild`. Corrija a causa da falha em vez de desativar regras ou
+aceitar exceções amplas.
 
-O servidor Vite usa a porta 5173 por padrão. O README deste diretório contém
-detalhes de versão do Node e configuração da URL da API; o README da raiz
-documenta como executar o frontend e o backend juntos com Docker Compose.
+O Vite é servido pelo Nginx em `http://localhost:5173` no modo de desenvolvimento.
+O README deste diretório e o README da raiz documentam o fluxo com HMR.

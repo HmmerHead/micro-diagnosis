@@ -10,7 +10,21 @@ Micro Diagnosis é uma aplicação web composta por:
 O Nginx serve o frontend compilado e encaminha a API ao Laravel via PHP-FPM;
 o backend acessa o PostgreSQL pela rede interna do Compose.
 
-## Início rápido com Docker
+## Desenvolvimento diário
+
+Após a primeira configuração, este é o único comando necessário:
+
+```sh
+make dev
+```
+
+Abra <http://localhost:5173>. O frontend tem hot reload e o backend lê as
+alterações PHP diretamente. Use `make dev-logs` para acompanhar e
+`make dev-stop` para parar. Consulte a seção de
+[desenvolvimento e recompilação](#desenvolvimento-e-recompilação) para os
+atalhos restantes.
+
+## Primeira instalação com Docker
 
 Pré-requisitos: Docker e Docker Compose.
 
@@ -98,8 +112,40 @@ backup e uma decisão consciente. Após alterações no código ou lockfiles:
 docker compose up -d --build
 ```
 
-O frontend é compilado na imagem, portanto alterações locais exigem novo build;
-não há atualização automática na pilha Compose.
+## Desenvolvimento e recompilação
+
+Use um único comando para iniciar o ambiente de desenvolvimento:
+
+```sh
+make dev
+```
+
+Abra <http://localhost:5173>. O Nginx encaminha a interface ao Vite e a API ao
+Laravel na mesma origem. Alterações em `frontend/` aparecem no navegador por
+hot reload, enquanto alterações no código de `backend/` são lidas diretamente
+pelo container nas próximas requisições. Não é necessário reconstruir imagens
+nem lembrar outra porta.
+
+Os atalhos principais são:
+
+| Comando | Resultado |
+| --- | --- |
+| `make dev` | Inicia/recria o ambiente com hot reload |
+| `make dev-logs` | Acompanha os logs da aplicação |
+| `make dev-stop` | Para o ambiente sem remover os volumes |
+| `make frontend-rebuild` | Recompila o frontend e publica o build pelo Nginx |
+| `make backend-rebuild` | Recompila somente o backend |
+| `make nginx-rebuild` | Recompila e recria o Nginx |
+| `make app-rebuild` | Recompila backend e frontend/Nginx |
+| `make frontend-check` | Executa validação e testes do frontend |
+| `make backend-check` | Executa validação e testes do backend |
+
+Os comandos de rebuild publicam a versão compilada, sem hot reload. Para voltar
+ao desenvolvimento automático depois de uma validação, execute `make dev`.
+
+Reconstrua quando mudar dependências, Dockerfiles, configuração do Nginx ou o
+ambiente. Para mudanças normais em componentes Vue, estilos e código PHP, deixe
+`make dev` executando. Para consultar todos os atalhos, use `make help`.
 
 ## Configuração
 
@@ -156,7 +202,9 @@ renovado. O frontend e a API usam a mesma origem do Nginx.
 ├── backend/           API Laravel e testes PHP
 ├── frontend/          Interface Vue, testes e ferramentas de qualidade
 ├── .devcontainer/     Ambiente VS Code sobre o Compose
-├── compose.yaml       Orquestração dos serviços
+├── compose.yaml       Orquestração de produção/local compilado
+├── compose.dev.yaml   Override do ambiente com hot reload
+├── Makefile           Atalhos de desenvolvimento, rebuild e validação
 ├── Dockerfile.backend Imagem PHP-FPM da API
 └── Dockerfile.frontend Build da interface e imagem Nginx
 ```
@@ -165,6 +213,8 @@ renovado. O frontend e a API usam a mesma origem do Nginx.
   da API.
 - [`frontend/`](frontend/) contém componentes Vue, estilos, testes e regras de
   qualidade.
+- [`Makefile`](Makefile) reúne os comandos curtos para desenvolver, recompilar
+  e validar.
 - [`backend/routes/api.php`](backend/routes/api.php) registra os recursos
   públicos sob o prefixo versionado `/api/v1`.
 - [`backend/app/Modules/`](backend/app/Modules/) agrupa funcionalidades por
@@ -222,7 +272,8 @@ O estágio de teste gera uma chave descartável e não usa o banco da aplicaçã
 
 Crie o `.env` da raiz, abra o repositório no VS Code e selecione
 **Dev Containers: Rebuild and Reopen in Container**. O terminal do dev container
-abre na raiz do workspace e pode controlar o backend e o frontend.
+abre na raiz do workspace e pode controlar o backend e o frontend. Nesse
+terminal, use `make dev` para iniciar o stack de hot reload.
 
 ```sh
 cd backend
