@@ -15,7 +15,7 @@ export interface PacientInput {
   tipo: PacientTipo
 }
 
-interface TipoRank {
+export interface TipoRank {
   tipo: PacientTipo
   label: string
   total: number

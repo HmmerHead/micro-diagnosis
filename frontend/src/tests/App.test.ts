@@ -39,14 +39,19 @@ it('logs in and logs out using the session CSRF token', async () => {
   await wrapper.get('form').trigger('submit')
   await flushPromises()
   expect(wrapper.text()).toContain('Conectado como Maria')
+  expect(wrapper.find('.app-header').exists()).toBe(false)
+  expect(
+    wrapper.get('.login-authenticated').findAll('.theme-selector'),
+  ).toHaveLength(1)
   expect(fetchMock.mock.calls[2][1].headers['X-CSRF-TOKEN']).toBe('csrf-token')
-  await wrapper.get('.login-form button[type="button"]').trigger('click')
+  await wrapper.get('.login-session-logout').trigger('click')
   await flushPromises()
   expect(fetchMock.mock.calls[4][1].headers['X-CSRF-TOKEN']).toBe(
     'rotated-token',
   )
   expect(wrapper.find('form').exists()).toBe(true)
   expect(wrapper.find('.app-nav').exists()).toBe(false)
+  expect(wrapper.find('.app-header').exists()).toBe(true)
   wrapper.unmount()
 })
 

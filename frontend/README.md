@@ -69,12 +69,25 @@ docs/
 
 - `src/components/LoginForm.vue`: interface visual de login;
 - `src/components/ThemeSelector.vue`: seletor de tema claro/escuro;
+- `src/components/DashboardPanel.vue`: orquestra os estados e os cartões do dashboard;
+- `src/components/DashboardTypeDistribution.vue`: distribuição por tipo;
+- `src/components/DashboardRanking.vue`: ranking por tipo;
+- `src/components/DashboardPacientList.vue`: lista ordenada de pacientes;
+- `src/components/DonutChart.vue`: gráfico circular genérico com legenda acessível;
 - `src/styles/tokens.css`: tokens compartilhados e temas;
 - `vite.config.ts`: configuração de Vite e Vitest;
 - `package.json`: scripts e dependências.
 
-A tela permite login e logout de contas existentes. Após o login, exibe a
-sessão; ainda não há interface de gerenciamento de pacientes.
+A tela permite login e logout de contas existentes. Após o login, oferece
+dashboard e gerenciamento de pacientes. O dashboard separa distribuição,
+ranking e listagem em cartões independentes, responsivos e compatíveis com os
+temas claro e escuro. O total aparece somente como indicador dentro da
+listagem.
+
+`DashboardSection` fornece a estrutura reutilizável de um cartão. `DonutChart`
+aceita uma lista de segmentos com rótulo, valor e cor, normaliza valores
+negativos para zero e apresenta o mesmo conteúdo em uma legenda textual para
+não depender apenas da percepção visual.
 
 ## Integração com a API
 

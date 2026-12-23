@@ -26,6 +26,17 @@
   --radius-control: 0.375rem;
   --radius-panel: 0.75rem;
   --control-height: 2.75rem;
+  --layout-page-padding: var(--space-large);
+  --layout-panel-padding: var(--space-extra-large);
+  --layout-section-padding: var(--space-large);
+  --layout-dashboard-columns: repeat(2, minmax(0, 1fr));
+  --layout-pacient-list-columns: repeat(2, minmax(0, 1fr));
+  --layout-pacient-item-columns: minmax(6rem, auto) 1fr auto;
+  --layout-pacient-type-column: auto;
+  --layout-session-width: auto;
+  --layout-session-align: center;
+  --layout-session-actions-width: auto;
+  --layout-session-actions-justify: flex-end;
 }
 
 :root[data-theme="dark"] {
@@ -41,4 +52,27 @@
   --color-disabled-background: #3a4b63;
   --color-disabled-text: #d3dce8;
   --color-shadow: rgb(0 0 0 / 30%);
+}
+
+@media (width <= 73.6rem) {
+  :root {
+    --layout-page-padding: var(--space-medium);
+    --layout-panel-padding: var(--space-large);
+    --layout-section-padding: var(--space-medium);
+    --layout-pacient-list-columns: 1fr;
+  }
+}
+
+@media (width <= 46rem) {
+  :root {
+    --layout-page-padding: var(--space-small);
+    --layout-panel-padding: var(--space-medium);
+    --layout-dashboard-columns: 1fr;
+    --layout-pacient-item-columns: 1fr auto;
+    --layout-pacient-type-column: 1 / -1;
+    --layout-session-width: 100%;
+    --layout-session-align: stretch;
+    --layout-session-actions-width: 100%;
+    --layout-session-actions-justify: flex-start;
+  }
 }

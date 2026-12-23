@@ -1,0 +1,54 @@
+.donut-chart {
+  display: grid;
+  gap: var(--space-large);
+  align-items: center;
+}
+
+.donut-chart-graphic {
+  display: grid;
+  width: var(--donut-size);
+  height: var(--donut-size);
+  place-self: center;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.donut-chart-center {
+  display: grid;
+  width: 62%;
+  height: 62%;
+  place-content: center;
+  text-align: center;
+  background: var(--donut-hole-color);
+  border-radius: 50%;
+}
+
+.donut-chart-center strong {
+  font-size: var(--font-size-title);
+}
+
+.donut-chart-center span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.donut-chart-legend {
+  display: grid;
+  gap: var(--space-small);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.donut-chart-legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: var(--space-small);
+  align-items: center;
+}
+
+.donut-chart-swatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}

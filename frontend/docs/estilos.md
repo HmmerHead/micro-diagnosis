@@ -39,9 +39,51 @@ login, altere essa variável. Para mudar todas as superfícies que usam o valor
 global, altere `--color-surface` em cada tema. Mantenha nomes em kebab-case e
 prefira nomes que expliquem a finalidade em vez de descrever apenas a cor.
 
+## Responsividade padronizada
+
 As propriedades CSS personalizadas não podem ser usadas como limite de uma
-condição `@media`. Mantenha esse limite explícito e, quando necessário, altere
-o valor da variável do componente dentro da própria media query.
+condição `@media`. Por isso, os pontos de quebra ficam concentrados em
+`src/styles/tokens.css` e alteram tokens globais consumidos pelos componentes.
+Há três níveis:
+
+| Padrão        | Condição           | Uso principal                                  |
+| ------------- | ------------------ | ---------------------------------------------- |
+| Amplo         | acima de `73.6rem` | colunas e espaçamento máximos                  |
+| Intermediário | até `73.6rem`      | listas mais compactas e menos espaçamento      |
+| Compacto      | até `46rem`        | uma coluna, controles alinhados e menor margem |
+
+Os tokens incluem `--layout-page-padding`, `--layout-panel-padding`,
+`--layout-dashboard-columns`, `--layout-pacient-list-columns` e
+`--layout-session-actions-width`. Componentes novos devem consumir esses valores
+com `var(...)`, em vez de repetir `@media` e criar novos pontos de quebra. Uma
+mudança nesses dois blocos centrais de `tokens.css` atualiza todos os componentes
+que seguem o padrão.
+
+Um breakpoint específico de componente só é permitido quando existe uma
+necessidade de conteúdo que não possa ser expressa pelos tokens globais.
+
+## Dashboard e gráfico circular
+
+O dashboard usa `dashboard.tokens.css` para a largura máxima, a superfície dos
+cartões e os separadores da grade. `DashboardSection.vue` mantém a estrutura
+comum e os componentes de distribuição, ranking e pacientes ocupam cartões
+independentes. A lista final ocupa toda a largura disponível e contém o total
+como indicador, sem criar um cartão separado. A grade e a lista de pacientes
+consomem os tokens responsivos globais.
+
+Para identificar o componente responsável por cada regra visual, a raiz deve
+receber o nome do componente em kebab-case (`dashboard-panel`,
+`dashboard-ranking`, `dashboard-pacient-list`). Descendentes seguem o mesmo
+prefixo e descrevem a função, como `dashboard-ranking-list` e
+`dashboard-pacient-list-total`. Novos componentes devem seguir esse padrão em
+vez de classes genéricas ou de nome ambíguo.
+
+`DonutChart.vue` usa `conic-gradient` apenas como representação visual. O
+componente também renderiza legenda, valores, percentuais e uma descrição em
+`aria-label`, portanto a informação não depende somente de cor. Para novas
+visualizações, reutilize o componente passando segmentos com `label`, `value` e
+`color`; não replique o CSS do gráfico. Os tokens de tamanho e cor da área
+interna ficam em `donut-chart.tokens.css`.
 
 ## Acessibilidade e verificação
 

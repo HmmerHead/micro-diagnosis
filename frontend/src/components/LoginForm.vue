@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import '../styles/login.tokens.css'
+import '../styles/login.css'
 
 interface SessionUser {
   name: string
@@ -107,31 +109,47 @@ onMounted(initialize)
 </script>
 
 <template>
-  <section class="login" aria-labelledby="login-title">
-    <div class="login-brand">Micro Diagnosis</div>
-    <h1 id="login-title">{{ user ? 'Sessão iniciada' : 'Bem-vindo' }}</h1>
-    <p v-if="user" class="login-intro">Conectado como {{ user.name }} ({{ user.email }}).</p>
-    <p v-else class="login-intro">Entre com seus dados para acessar sua conta.</p>
-
-    <form v-if="!user" class="login-form" @submit.prevent="login">
-      <div class="login-field">
-        <label for="email">E-mail</label>
-        <input id="email" v-model="email" name="email" type="email" autocomplete="username" placeholder="voce@exemplo.com" required />
+  <section
+    class="login"
+    :class="{ 'login-authenticated': user }"
+    :aria-labelledby="user ? undefined : 'login-title'"
+    :aria-label="user ? 'Sessão do usuário' : undefined"
+  >
+    <template v-if="user">
+      <div class="login-session">
+        <div>
+          <div class="login-brand">Micro Diagnosis</div>
+          <p class="login-intro">
+            Conectado como <strong>{{ user.name }}</strong> ({{ user.email }})
+          </p>
+        </div>
+        <div class="login-session-actions">
+          <slot name="authenticated-actions" />
+          <button class="login-session-logout" type="button" :disabled="busy" @click="logout">
+            Sair
+          </button>
+        </div>
       </div>
+    </template>
+    <template v-else>
+      <div class="login-brand">Micro Diagnosis</div>
+      <h1 id="login-title">Bem-vindo</h1>
+      <p class="login-intro">Entre com seus dados para acessar sua conta.</p>
 
-      <div class="login-field">
-        <label for="password">Senha</label>
-        <input id="password" v-model="password" name="password" type="password" autocomplete="current-password" required />
-      </div>
+      <form class="login-form" @submit.prevent="login">
+        <div class="login-field">
+          <label for="email">E-mail</label>
+          <input id="email" v-model="email" name="email" type="email" autocomplete="username" placeholder="voce@exemplo.com" required />
+        </div>
 
-      <button type="submit" :disabled="busy || !token">Entrar</button>
-    </form>
-    <div v-else class="login-form">
-      <button type="button" :disabled="busy" @click="logout">Sair</button>
-    </div>
+        <div class="login-field">
+          <label for="password">Senha</label>
+          <input id="password" v-model="password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+
+        <button type="submit" :disabled="busy || !token">Entrar</button>
+      </form>
+    </template>
     <p v-if="error" class="login-notice" role="alert">{{ error }}</p>
   </section>
 </template>
-
-<style src="../styles/login.tokens.css"></style>
-<style src="../styles/login.css"></style>

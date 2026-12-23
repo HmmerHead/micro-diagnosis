@@ -27,10 +27,11 @@ class DatabaseSeeder extends Seeder
         );
         $user->doctor()->firstOrCreate();
 
-        $this->call(PacientSeeder::class);
-
         if (app()->environment('local', 'testing')) {
-            $this->call(TestDoctorSeeder::class);
+            $this->call([
+                TestDoctorSeeder::class,
+                PacientSeeder::class,
+            ]);
         }
     }
 }

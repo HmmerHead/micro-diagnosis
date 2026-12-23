@@ -14,6 +14,13 @@ dentro de `app/Modules`.
 - `tests/Feature/`: testes de integração HTTP;
 - `docs/pacient.md`: contrato detalhado do recurso Paciente.
 
+Em `local` e `testing`, `DatabaseSeeder` cria a conta
+`medico@example.com` antes de executar o seeder de pacientes. O médico recebe
+50 registros de demonstração vinculados pelo `doctor_id`, cobrindo todos os
+valores de `PacientTipo`. A execução repetida atualiza os mesmos nomes de
+exemplo, sem duplicá-los; pacientes reais vinculados ao médico não são
+removidos. Os seeders de demonstração não executam em `production`.
+
 ## Requisitos
 
 - PHP 8.3 ou superior;

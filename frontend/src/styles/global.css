@@ -26,7 +26,7 @@ textarea {
   display: grid;
   grid-template-rows: auto 1fr;
   min-height: 100vh;
-  padding: var(--space-large);
+  padding: var(--layout-page-padding);
 }
 
 .app-header {

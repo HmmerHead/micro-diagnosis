@@ -1,0 +1,11 @@
+.dashboard-panel {
+  --dashboard-max-width: 72rem;
+  --dashboard-section-background: var(--color-background);
+  --dashboard-section-border: var(--color-border-subtle);
+  --dashboard-accent-soft: rgb(49 94 181 / 12%);
+  --dashboard-item-divider: var(--color-border-subtle);
+}
+
+:root[data-theme="dark"] .dashboard-panel {
+  --dashboard-accent-soft: rgb(169 199 255 / 14%);
+}

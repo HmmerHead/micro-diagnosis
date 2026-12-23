@@ -1,0 +1,5 @@
+.donut-chart {
+  --donut-size: 12rem;
+  --donut-hole-color: var(--color-surface);
+  --donut-empty-color: var(--color-disabled-background);
+}

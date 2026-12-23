@@ -13,11 +13,15 @@ const view = ref<View>('dashboard')
 
 <template>
   <div class="app">
-    <header class="app-header">
+    <header v-if="csrfToken === null" class="app-header">
       <ThemeSelector />
     </header>
     <main class="app-main">
-      <LoginForm @session-change="csrfToken = $event" />
+      <LoginForm @session-change="csrfToken = $event">
+        <template #authenticated-actions>
+          <ThemeSelector />
+        </template>
+      </LoginForm>
       <template v-if="csrfToken !== null">
         <nav class="app-nav" aria-label="Navegação principal">
           <button type="button" :aria-current="view === 'dashboard' ? 'page' : undefined" @click="view = 'dashboard'">

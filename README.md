@@ -49,8 +49,11 @@ docker compose up -d nginx
 O comando de usuário solicita nome e senha interativamente e cria uma conta
 vinculada a um médico. Nos ambientes `local` e `testing`, o seeder cria também
 a conta ativa `medico@example.com` com a senha `senha-para-testes`; essa conta
-não é criada em `production`. Não execute seeders de demonstração em produção.
-Não gere outra chave para uma instalação
+recebe 50 pacientes de demonstração, com todos os tipos contemplados. Os dados
+de demonstração são idempotentes, mas suas idades, observações e distribuição
+entre tipos podem variar a cada execução. Essa conta e esses pacientes não são
+criados em `production`. Não execute seeders de demonstração em produção. Não
+gere outra chave para uma instalação
 existente: mantenha a chave original e faça backup.
 
 Para atualizar um ambiente já existente, faça backup e revise os usuários antes
@@ -246,6 +249,11 @@ O endpoint de saúde é uma verificação de liveness: confirma que o processo
 HTTP responde, mas não testa o banco nem outras dependências. Os contratos,
 campos e exemplos completos do recurso Paciente estão em
 [`backend/docs/pacient.md`](backend/docs/pacient.md).
+
+O dashboard consulta somente os pacientes do médico autenticado e é organizado
+em resumo, distribuição circular por tipo, ranking e lista de pacientes. Os
+componentes do painel são independentes e o gráfico circular recebe segmentos
+genéricos, permitindo reutilização em futuras visualizações.
 
 Novas rotas e operações devem seguir as convenções de
 [`backend/AGENTS.md`](backend/AGENTS.md) e ser cobertas por testes HTTP.

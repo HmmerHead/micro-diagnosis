@@ -1,6 +1,6 @@
 .panel {
   --panel-max-width: 46rem;
-  --panel-padding: var(--space-extra-large);
+  --panel-padding: var(--layout-panel-padding);
   --panel-background: var(--color-surface);
   --panel-border: var(--color-border-subtle);
   --panel-input-border: var(--color-border);

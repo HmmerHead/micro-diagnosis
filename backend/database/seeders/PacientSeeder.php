@@ -2,37 +2,64 @@
 
 namespace Database\Seeders;
 
+use App\Models\User;
+use App\Modules\Pacient\Enums\PacientTipo;
 use App\Modules\Pacient\Models\Pacient;
 use Illuminate\Database\Seeder;
+use LogicException;
 
 class PacientSeeder extends Seeder
 {
     public function run(): void
     {
-        foreach ([
-            [
-                'name' => 'Ana Souza',
-                'age' => 34,
-                'observation' => 'Retorno agendado para o próximo mês.',
-                'tipo' => 'dois',
-            ],
-            [
-                'name' => 'Bruno Lima',
-                'age' => 52,
-                'observation' => 'Relatou sensibilidade a medicamentos.',
-                'tipo' => 'quatro',
-            ],
-            [
-                'name' => 'Carla Mendes',
-                'age' => 27,
-                'observation' => null,
-                'tipo' => 'um',
-            ],
-        ] as $pacient) {
-            Pacient::query()->firstOrCreate(
-                ['name' => $pacient['name'], 'age' => $pacient['age']],
-                ['observation' => $pacient['observation'], 'tipo' => $pacient['tipo']],
+        if (! app()->environment('local', 'testing')) {
+            throw new LogicException('Os pacientes de teste só podem ser criados nos ambientes local e de testes.');
+        }
+
+        $doctor = User::query()
+            ->where('email', 'medico@example.com')
+            ->firstOrFail()
+            ->doctor()
+            ->firstOrFail();
+        $tipos = collect(PacientTipo::cases())
+            ->concat(fake()->randomElements(PacientTipo::cases(), 46, true))
+            ->shuffle()
+            ->values();
+
+        foreach ($this->names() as $index => $name) {
+            Pacient::query()->updateOrCreate(
+                [
+                    'doctor_id' => $doctor->id,
+                    'name' => $name,
+                ],
+                [
+                    'age' => fake()->numberBetween(18, 90),
+                    'observation' => fake()->optional(0.65)->sentence(),
+                    'tipo' => $tipos[$index],
+                ],
             );
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function names(): array
+    {
+        return [
+            'Ana Beatriz Almeida', 'Bruno Carvalho', 'Camila Duarte', 'Daniel Ferreira',
+            'Eduarda Gomes', 'Felipe Henrique', 'Gabriela Inácio', 'Heitor Jardim',
+            'Isabela Klein', 'João Lucas', 'Karen Lopes', 'Leonardo Martins',
+            'Mariana Nogueira', 'Nicolas Oliveira', 'Olívia Pereira', 'Pedro Queiroz',
+            'Rafaela Ribeiro', 'Samuel Santos', 'Tatiana Teixeira', 'Vinícius Uchoa',
+            'Wesley Vasconcelos', 'Yasmin Xavier', 'André Azevedo', 'Bianca Barros',
+            'Caio Campos', 'Débora Dias', 'Enzo Esteves', 'Fernanda Farias',
+            'Gustavo Guimarães', 'Helena Haddad', 'Ícaro Ivo', 'Juliana Jesus',
+            'Kauã Lacerda', 'Larissa Leal', 'Matheus Monteiro', 'Natália Neves',
+            'Otávio Ornelas', 'Paula Pires', 'Ricardo Rocha', 'Sofia Salles',
+            'Tiago Tavares', 'Úrsula Vieira', 'Vitor Vilar', 'Amanda Wanderley',
+            'Breno Zamboni', 'Cecília Abranches', 'Diego Bittencourt', 'Elisa Coelho',
+            'Fábio Dantas', 'Giovana Elias',
+        ];
     }
 }
