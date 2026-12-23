@@ -38,14 +38,22 @@
 }
 
 .login-session-actions .login-session-logout {
+  display: grid;
+  width: var(--control-height);
   min-height: var(--control-height);
-  padding: var(--space-control-vertical) var(--space-control-horizontal);
+  padding: 0;
   color: var(--login-brand-color);
+  place-items: center;
   cursor: pointer;
   background: transparent;
   border: 1px solid var(--login-brand-color);
   border-radius: var(--radius-control);
   font-weight: var(--font-weight-medium);
+}
+
+.login-session-logout svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .login-session-actions .login-session-logout:disabled {
@@ -69,16 +77,6 @@
 .login h1 {
   margin: var(--space-large) 0 var(--space-small);
   font-size: var(--font-size-title);
-}
-
-.login-intro {
-  margin: 0;
-  color: var(--login-muted-color);
-}
-
-.login-session .login-intro {
-  margin-top: var(--space-small);
-  font-size: var(--font-size-small);
 }
 
 .login-form {

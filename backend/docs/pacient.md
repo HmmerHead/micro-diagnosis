@@ -56,9 +56,16 @@ Dados inválidos retornam `422 Unprocessable Entity` com detalhes por campo.
 Um paciente inexistente retorna `404 Not Found`.
 
 `GET /api/v1/pacients` aceita os parâmetros de query `page` (inteiro maior que
-zero) e `per_page` (inteiro entre 1 e 100). O valor padrão é a página 1 com 20
-itens. Os pacientes ficam em `data`; o envelope também informa
-`current_page`, `per_page`, `total`, `last_page` e links de navegação.
+zero), `per_page` (inteiro entre 1 e 100), `name` (texto de até 255 caracteres)
+e um ou mais parâmetros `tipo` (`um`, `dois`, `tres` ou `quatro`). O valor padrão é a página 1 com 10
+itens; um `per_page` válido enviado pelo cliente prevalece sobre esse padrão.
+`name` realiza uma busca parcial, sem diferenciar maiúsculas e minúsculas de
+acordo com a collation do banco, e cada `tipo` realiza comparação exata.
+Para selecionar vários tipos, use parâmetros de lista, por exemplo
+`tipo[]=um&tipo[]=quatro`. Um único `tipo=um` continua aceito. Os filtros
+podem ser combinados e são aplicados antes da paginação. Os pacientes ficam em
+`data`; o envelope também informa `current_page`, `per_page`, `total`,
+`last_page` e links de navegação.
 
 ## Dashboard
 
@@ -66,9 +73,11 @@ itens. Os pacientes ficam em `data`; o envelope também informa
 `ranking_por_tipo` (os quatro tipos ordenados por quantidade de pacientes, com
 desempate pelo tipo maior, cada item com `tipo`, `label`, `total` e `posicao`) e
 `pacientes` (envelope paginado com os pacientes ordenados do tipo Quatro ao Um
-e, em seguida, por nome). Os mesmos parâmetros `page` e `per_page` são aceitos.
-O total e o ranking sempre consideram todos os pacientes do médico, não apenas
-a página atual.
+e, em seguida, por nome). Os parâmetros `page`, `per_page`, `name` e um ou mais `tipo`
+seguem as mesmas regras da listagem, com padrão de 20 itens por página. Quando
+há filtros, `total`, `ranking_por_tipo` e `pacientes` consideram apenas os
+pacientes que atendem aos filtros; paginação continua a afetar somente o
+conteúdo de `pacientes.data`.
 
 ## Testes
 

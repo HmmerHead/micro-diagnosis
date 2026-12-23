@@ -7,28 +7,35 @@ import DashboardPacientList from './DashboardPacientList.vue'
 import DashboardRanking from './DashboardRanking.vue'
 import DashboardTypeDistribution from './DashboardTypeDistribution.vue'
 import PaginationFeedback from './PaginationFeedback.vue'
+import { useListQuery } from '../composables/useListQuery'
+import { emptyPacientFilters } from '../pacient-filters'
 
 const data = ref<DashboardData | null>(null)
 const busy = ref(true)
 const error = ref('')
-const requestedPage = ref(1)
+const {
+  filters,
+  requestedPage,
+  setFilters,
+  setRequestedPage,
+  applyFilters,
+  clearFilters,
+  buildPath,
+} = useListQuery(emptyPacientFilters())
 
 async function loadPage(page = 1) {
-  requestedPage.value = page
+  setRequestedPage(page)
   busy.value = true
   error.value = ''
   try {
-    const path = page === 1 ? '/dashboard' : `/dashboard?page=${page}`
+    const path = buildPath('/dashboard', page)
     const next = await apiRequest<DashboardData>(path)
     if (
       next.pacientes.data.length === 0 &&
       next.pacientes.current_page > next.pacientes.last_page
     ) {
-      requestedPage.value = next.pacientes.last_page
-      const fallbackPath =
-        requestedPage.value === 1
-          ? '/dashboard'
-          : `/dashboard?page=${requestedPage.value}`
+      setRequestedPage(next.pacientes.last_page)
+      const fallbackPath = buildPath('/dashboard')
       data.value = await apiRequest<DashboardData>(fallbackPath)
       return
     }
@@ -39,6 +46,16 @@ async function loadPage(page = 1) {
   } finally {
     busy.value = false
   }
+}
+
+async function applyListingFilters() {
+  applyFilters()
+  await loadPage(1)
+}
+
+async function clearListingFilters() {
+  clearFilters()
+  await loadPage(1)
 }
 
 onMounted(() => loadPage(1))
@@ -66,12 +83,13 @@ onMounted(() => loadPage(1))
       <DashboardPacientList
         :pagination="data.pacientes"
         :total="data.total"
+        :filters="filters"
         :busy="busy"
+        @update:filters="setFilters"
+        @apply-filters="applyListingFilters"
+        @clear-filters="clearListingFilters"
         @change="loadPage"
       />
     </div>
   </section>
 </template>
-
-<style src="../styles/panel.tokens.css"></style>
-<style src="../styles/panel.css"></style>

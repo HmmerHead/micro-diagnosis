@@ -119,14 +119,27 @@ onMounted(initialize)
       <div class="login-session">
         <div>
           <div class="login-brand">Micro Diagnosis</div>
-          <p class="login-intro">
-            Conectado como <strong>{{ user.name }}</strong> ({{ user.email }})
-          </p>
         </div>
         <div class="login-session-actions">
           <slot name="authenticated-actions" />
-          <button class="login-session-logout" type="button" :disabled="busy" @click="logout">
-            Sair
+          <button
+            class="login-session-logout"
+            type="button"
+            aria-label="Sair"
+            title="Sair"
+            :disabled="busy"
+            @click="logout"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path
+                d="M10 5H5v14h5m4-3 4-4-4-4m4 4H9"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              />
+            </svg>
           </button>
         </div>
       </div>
@@ -134,7 +147,6 @@ onMounted(initialize)
     <template v-else>
       <div class="login-brand">Micro Diagnosis</div>
       <h1 id="login-title">Bem-vindo</h1>
-      <p class="login-intro">Entre com seus dados para acessar sua conta.</p>
 
       <form class="login-form" @submit.prevent="login">
         <div class="login-field">

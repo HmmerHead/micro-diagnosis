@@ -25,14 +25,15 @@ class PaginationRequest extends FormRequest
         ];
     }
 
-    public function pagination(): Pagination
-    {
+    public function pagination(
+        int $defaultPerPage = Pagination::DEFAULT_PER_PAGE,
+    ): Pagination {
         /** @var array{page?: int, per_page?: int} $values */
         $values = $this->validated();
 
         return new Pagination(
             $values['page'] ?? Pagination::DEFAULT_PAGE,
-            $values['per_page'] ?? Pagination::DEFAULT_PER_PAGE,
+            $values['per_page'] ?? $defaultPerPage,
         );
     }
 }

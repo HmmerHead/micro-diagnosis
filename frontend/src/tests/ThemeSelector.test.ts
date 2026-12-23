@@ -16,10 +16,16 @@ it('starts in light mode and remembers the chosen theme on remount', async () =>
   const wrapper = mount(ThemeSelector)
   expect(document.documentElement.dataset.theme).toBe('light')
   expect(wrapper.get('button').attributes('aria-pressed')).toBe('false')
+  expect(wrapper.get('button').attributes('aria-label')).toBe(
+    'Ativar tema escuro',
+  )
 
   await wrapper.get('button').trigger('click')
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(wrapper.get('button').attributes('aria-pressed')).toBe('true')
+  expect(wrapper.get('button').attributes('aria-label')).toBe(
+    'Ativar tema claro',
+  )
   expect(window.localStorage.getItem('micro-diagnosis-theme')).toBe('dark')
   wrapper.unmount()
 

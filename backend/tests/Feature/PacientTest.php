@@ -31,7 +31,7 @@ class PacientTest extends TestCase
             ->assertJsonPath('data.0.id', $firstPacient->id)
             ->assertJsonPath('data.0.name', 'Ana Souza')
             ->assertJsonPath('current_page', 1)
-            ->assertJsonPath('per_page', 20)
+            ->assertJsonPath('per_page', 10)
             ->assertJsonPath('total', 2);
 
         $this->getJson("/api/v1/pacients/{$firstPacient->id}")
@@ -156,5 +156,48 @@ class PacientTest extends TestCase
         $this->getJson('/api/v1/pacients?page=0&per_page=101')
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['page', 'per_page']);
+    }
+
+    public function test_pacients_can_be_filtered_by_name_and_tipo(): void
+    {
+        Pacient::factory()->for($this->doctor)->create([
+            'name' => 'Ana Souza',
+            'tipo' => 'um',
+        ]);
+        $matched = Pacient::factory()->for($this->doctor)->create([
+            'name' => 'Ana Maria',
+            'tipo' => 'dois',
+        ]);
+        $alsoMatched = Pacient::factory()->for($this->doctor)->create([
+            'name' => 'Ana Lima',
+            'tipo' => 'quatro',
+        ]);
+        Pacient::factory()->for($this->doctor)->create([
+            'name' => 'Bruno Lima',
+            'tipo' => 'dois',
+        ]);
+        Pacient::factory()->for(Doctor::factory())->create([
+            'name' => 'Ana Maria',
+            'tipo' => 'dois',
+        ]);
+
+        $this->getJson('/api/v1/pacients?name=ana&tipo=dois')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $matched->id);
+
+        $this->getJson('/api/v1/pacients?name=ana&tipo[]=dois&tipo[]=quatro')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.*.id', [$matched->id, $alsoMatched->id])
+            ->assertJsonPath('total', 2)
+            ->assertJsonPath('per_page', 10);
+    }
+
+    public function test_filter_parameters_are_validated(): void
+    {
+        $this->getJson('/api/v1/pacients?name='.str_repeat('a', 256).'&tipo=cinco')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'tipo.0']);
     }
 }

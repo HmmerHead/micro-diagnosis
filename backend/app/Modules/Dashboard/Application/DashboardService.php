@@ -3,6 +3,7 @@
 namespace App\Modules\Dashboard\Application;
 
 use App\Modules\Doctor\Models\Doctor;
+use App\Modules\Pacient\Domain\PacientFilters;
 use App\Modules\Pacient\Enums\PacientTipo;
 use App\Modules\Pacient\Models\Pacient;
 use App\Modules\Pagination\Contracts\PaginatesResults;
@@ -22,27 +23,32 @@ final readonly class DashboardService
      *     pacientes: LengthAwarePaginator<int, Pacient>
      * }
      */
-    public function forDoctor(Doctor $doctor, Pagination $pagination): array
-    {
-        $counts = $this->patientCounts($doctor);
+    public function forDoctor(
+        Doctor $doctor,
+        Pagination $pagination,
+        PacientFilters $filters,
+    ): array {
+        $query = $filters->apply($doctor->pacients()->getQuery());
+        $counts = $this->patientCounts($query);
 
         return [
             'total' => $counts->sum(),
             'ranking_por_tipo' => $this->rankingByTipo($counts),
             'pacientes' => $this->paginator->paginateQuery(
-                $this->pacientsByTipo($doctor),
+                $this->pacientsByTipo($query),
                 $pagination,
             ),
         ];
     }
 
     /**
+     * @param  Builder<Pacient>  $query
      * @return Collection<string, int>
      */
-    private function patientCounts(Doctor $doctor): Collection
+    private function patientCounts(Builder $query): Collection
     {
         /** @var Collection<string, int> $counts */
-        $counts = $doctor->pacients()
+        $counts = (clone $query)
             ->selectRaw('tipo, COUNT(*) as total')
             ->groupBy('tipo')
             ->pluck('total', 'tipo')
@@ -75,9 +81,10 @@ final readonly class DashboardService
     }
 
     /**
+     * @param  Builder<Pacient>  $query
      * @return Builder<Pacient>
      */
-    private function pacientsByTipo(Doctor $doctor): Builder
+    private function pacientsByTipo(Builder $query): Builder
     {
         $bindings = [];
         $conditions = [];
@@ -88,8 +95,7 @@ final readonly class DashboardService
             $bindings[] = $tipo->weight();
         }
 
-        return $doctor->pacients()
-            ->getQuery()
+        return (clone $query)
             ->orderByRaw('CASE tipo '.implode(' ', $conditions).' END DESC', $bindings)
             ->orderBy('name')
             ->orderBy('id');

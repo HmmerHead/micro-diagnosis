@@ -190,3 +190,78 @@ it('keeps dashboard data visible and retries a failed page request', async () =>
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   wrapper.unmount()
 })
+
+it('filters dashboard metrics and patients together', async () => {
+  const filteredDashboard = {
+    total: 2,
+    ranking_por_tipo: [
+      { tipo: 'quatro', label: 'Quatro', total: 1, posicao: 1 },
+      { tipo: 'um', label: 'Um', total: 1, posicao: 2 },
+      { tipo: 'tres', label: 'Três', total: 0, posicao: 3 },
+      { tipo: 'dois', label: 'Dois', total: 0, posicao: 4 },
+    ],
+    pacientes: {
+      ...dashboard.pacientes,
+      data: [
+        {
+          id: 4,
+          name: 'Ana Maria',
+          age: 28,
+          observation: null,
+          tipo: 'quatro',
+        },
+        {
+          id: 5,
+          name: 'Ana Lima',
+          age: 34,
+          observation: null,
+          tipo: 'um',
+        },
+      ],
+      last_page: 1,
+      total: 2,
+    },
+  }
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => dashboard,
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => filteredDashboard,
+    })
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(DashboardPanel)
+  await flushPromises()
+
+  const filterForm = wrapper.get('form[aria-label="Filtrar dashboard"]')
+  await filterForm.get('input').setValue('Ana')
+  await filterForm.findAll('input[type="checkbox"]')[0].setValue(true)
+  await filterForm.findAll('input[type="checkbox"]')[3].setValue(true)
+  await filterForm.trigger('submit')
+  await flushPromises()
+
+  const filteredUrl = new URL(fetchMock.mock.calls[1][0], 'http://localhost')
+  expect(filteredUrl.searchParams.get('name')).toBe('Ana')
+  expect(filteredUrl.searchParams.getAll('tipo[]')).toEqual(['um', 'quatro'])
+  expect(wrapper.get('.dashboard-pacient-list-total').text()).toContain(
+    '2pacientes cadastrados',
+  )
+  expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
+    'Ana Maria',
+  )
+  expect(
+    wrapper
+      .get('.dashboard-pacient-list .collapsible-list')
+      .find('form[aria-label="Filtrar dashboard"]')
+      .exists(),
+  ).toBe(true)
+  expect(wrapper.get('[aria-label="Ranking por tipo"]').text()).toContain(
+    'Tipo Quatro1',
+  )
+  wrapper.unmount()
+})

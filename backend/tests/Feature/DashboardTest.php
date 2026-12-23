@@ -86,4 +86,22 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertJsonPath('pacientes.data.0.id', $pacients[1]->id);
     }
+
+    public function test_dashboard_filters_metrics_and_patient_list_together(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->actingAs($doctor->user);
+        $matched = Pacient::factory()->for($doctor)->create(['name' => 'Ana Lima', 'tipo' => 'um']);
+        $alsoMatched = Pacient::factory()->for($doctor)->create(['name' => 'Ana Maria', 'tipo' => 'quatro']);
+        Pacient::factory()->for($doctor)->create(['name' => 'Bruno Lima', 'tipo' => 'quatro']);
+
+        $this->getJson('/api/v1/dashboard?name=ana&tipo[]=um&tipo[]=quatro')
+            ->assertOk()
+            ->assertJsonPath('total', 2)
+            ->assertJsonPath('ranking_por_tipo.0', ['tipo' => 'quatro', 'label' => 'Quatro', 'total' => 1, 'posicao' => 1])
+            ->assertJsonPath('ranking_por_tipo.1', ['tipo' => 'um', 'label' => 'Um', 'total' => 1, 'posicao' => 2])
+            ->assertJsonCount(2, 'pacientes.data')
+            ->assertJsonPath('pacientes.data.*.id', [$alsoMatched->id, $matched->id])
+            ->assertJsonPath('pacientes.total', 2);
+    }
 }

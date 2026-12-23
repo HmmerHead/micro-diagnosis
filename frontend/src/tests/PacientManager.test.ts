@@ -166,3 +166,92 @@ it('only deletes a patient after explicit confirmation', async () => {
   expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
   wrapper.unmount()
 })
+
+it('preserves and clears patient filters while changing pages', async () => {
+  const fetchMock = vi.fn(async (url: string) => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      ...firstPage,
+      current_page: url.includes('page=2') ? 2 : 1,
+    }),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+
+  const filterForm = wrapper.get('form[aria-label="Filtrar pacientes"]')
+  await filterForm.get('input').setValue('Ana')
+  await filterForm.findAll('input[type="checkbox"]')[1].setValue(true)
+  await filterForm.findAll('input[type="checkbox"]')[3].setValue(true)
+  await filterForm.trigger('submit')
+  await flushPromises()
+
+  const filteredUrl = new URL(fetchMock.mock.calls[1][0], 'http://localhost')
+  expect(filteredUrl.searchParams.get('name')).toBe('Ana')
+  expect(filteredUrl.searchParams.getAll('tipo[]')).toEqual(['dois', 'quatro'])
+  expect(filteredUrl.searchParams.has('page')).toBe(false)
+
+  await wrapper
+    .get('[aria-label="Paginação de pacientes"]')
+    .findAll('button')[1]
+    .trigger('click')
+  await flushPromises()
+
+  const nextPageUrl = new URL(fetchMock.mock.calls[2][0], 'http://localhost')
+  expect(nextPageUrl.searchParams.get('name')).toBe('Ana')
+  expect(nextPageUrl.searchParams.getAll('tipo[]')).toEqual(['dois', 'quatro'])
+  expect(nextPageUrl.searchParams.get('page')).toBe('2')
+
+  await wrapper
+    .get('form[aria-label="Filtrar pacientes"]')
+    .findAll('button')[1]
+    .trigger('click')
+  await flushPromises()
+
+  expect(fetchMock.mock.calls[3][0]).toBe('/api/v1/pacients')
+  expect(
+    wrapper.get<HTMLInputElement>('form[aria-label="Filtrar pacientes"] input')
+      .element.value,
+  ).toBe('')
+  expect(
+    wrapper
+      .findAll<HTMLInputElement>(
+        'form[aria-label="Filtrar pacientes"] input[type="checkbox"]',
+      )
+      .some((checkbox) => checkbox.element.checked),
+  ).toBe(false)
+  wrapper.unmount()
+})
+
+it('can hide and show the filter and patient list together', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => firstPage,
+    })),
+  )
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+
+  const toggle = wrapper.get('.collapsible-list-toggle')
+  expect(toggle.attributes('aria-expanded')).toBe('true')
+  expect(
+    wrapper.get('.collapsible-list-content').attributes('style') ?? '',
+  ).not.toContain('display: none')
+
+  await toggle.trigger('click')
+
+  expect(toggle.attributes('aria-expanded')).toBe('false')
+  expect(
+    wrapper.get('.collapsible-list-content').attributes('style'),
+  ).toContain('display: none')
+
+  await toggle.trigger('click')
+  expect(
+    wrapper.get('.collapsible-list-content').attributes('style') ?? '',
+  ).not.toContain('display: none')
+  wrapper.unmount()
+})

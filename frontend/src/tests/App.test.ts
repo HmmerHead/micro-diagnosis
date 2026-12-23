@@ -48,7 +48,10 @@ it('logs in and logs out using the session CSRF token', async () => {
   await wrapper.get('#password').setValue('senha')
   await wrapper.get('form').trigger('submit')
   await flushPromises()
-  expect(wrapper.text()).toContain('Conectado como Maria')
+  expect(wrapper.find('.login-intro').exists()).toBe(false)
+  expect(wrapper.get('.login-session-logout').attributes('aria-label')).toBe(
+    'Sair',
+  )
   expect(wrapper.find('.app-header').exists()).toBe(false)
   expect(
     wrapper.get('.login-authenticated').findAll('.theme-selector'),

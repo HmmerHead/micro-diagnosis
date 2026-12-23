@@ -4,7 +4,7 @@ namespace App\Modules\Dashboard\Http;
 
 use App\Models\User;
 use App\Modules\Dashboard\Application\DashboardService;
-use App\Modules\Pagination\Http\Requests\PaginationRequest;
+use App\Modules\Pacient\Http\Requests\ListPacientsRequest;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Group;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +19,7 @@ class DashboardController
         title: 'Consultar dashboard',
         description: 'Retorna o total de pacientes, o ranking dos tipos por quantidade de pacientes e os pacientes ordenados do maior para o menor tipo.',
     )]
-    public function show(PaginationRequest $request): JsonResponse
+    public function show(ListPacientsRequest $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
@@ -27,6 +27,7 @@ class DashboardController
         return response()->json($this->dashboard->forDoctor(
             $user->doctor()->firstOrFail(),
             $request->pagination(),
+            $request->filters(),
         ));
     }
 }
