@@ -15,6 +15,14 @@ export interface PacientInput {
   tipo: PacientTipo
 }
 
+export interface Paginated<T> {
+  data: T[]
+  current_page: number
+  last_page: number
+  per_page: number
+  total: number
+}
+
 export interface TipoRank {
   tipo: PacientTipo
   label: string
@@ -25,7 +33,7 @@ export interface TipoRank {
 export interface DashboardData {
   total: number
   ranking_por_tipo: TipoRank[]
-  pacientes: Pacient[]
+  pacientes: Paginated<Pacient>
 }
 
 export const TIPOS: { value: PacientTipo; label: string }[] = [

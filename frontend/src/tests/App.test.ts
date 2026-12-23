@@ -2,7 +2,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../App.vue'
 
-const emptyDashboard = { total: 0, ranking_por_tipo: [], pacientes: [] }
+const emptyDashboard = {
+  total: 0,
+  ranking_por_tipo: [],
+  pacientes: {
+    data: [],
+    current_page: 1,
+    last_page: 1,
+    per_page: 20,
+    total: 0,
+  },
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()

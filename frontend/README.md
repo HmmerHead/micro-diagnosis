@@ -73,6 +73,8 @@ docs/
 - `src/components/DashboardTypeDistribution.vue`: distribuição por tipo;
 - `src/components/DashboardRanking.vue`: ranking por tipo;
 - `src/components/DashboardPacientList.vue`: lista ordenada de pacientes;
+- `src/components/PaginationControls.vue`: navegação entre páginas;
+- `src/components/PaginationFeedback.vue`: carregamento, falhas e repetição de paginação;
 - `src/components/DonutChart.vue`: gráfico circular genérico com legenda acessível;
 - `src/styles/tokens.css`: tokens compartilhados e temas;
 - `vite.config.ts`: configuração de Vite e Vitest;
@@ -83,6 +85,10 @@ dashboard e gerenciamento de pacientes. O dashboard separa distribuição,
 ranking e listagem em cartões independentes, responsivos e compatíveis com os
 temas claro e escuro. O total aparece somente como indicador dentro da
 listagem.
+
+As listagens paginadas mantêm a página atual visível enquanto buscam outra.
+Falhas de paginação exibem um aviso acessível com ação para repetir a mesma
+página, sem limpar os dados já carregados.
 
 `DashboardSection` fornece a estrutura reutilizável de um cartão. `DonutChart`
 aceita uma lista de segmentos com rótulo, valor e cor, normaliza valores

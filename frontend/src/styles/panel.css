@@ -151,3 +151,34 @@
 .panel-list-item p {
   margin-top: var(--space-small);
 }
+
+.pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: var(--space-medium);
+  color: var(--panel-muted-color);
+  font-size: var(--font-size-small);
+}
+
+.pagination-controls span {
+  padding: 0 var(--space-small);
+}
+
+.pagination-feedback {
+  margin-bottom: var(--space-medium);
+}
+
+.pagination-feedback-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pagination-feedback-error .panel-notice {
+  margin: 0;
+}

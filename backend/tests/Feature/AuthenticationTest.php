@@ -66,8 +66,8 @@ class AuthenticationTest extends TestCase
         $user = User::factory()->has(Doctor::factory())->create();
         $pacient = Pacient::factory()->create(['doctor_id' => $user->doctor->id]);
         $this->actingAs($user);
-        $this->getJson('/api/v1/pacients')->assertOk()->assertJsonCount(1)
-            ->assertJsonMissingPath('0.doctor_id');
+        $this->getJson('/api/v1/pacients')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonMissingPath('data.0.doctor_id');
         $this->postJson('/api/v1/pacients', ['name' => 'Maria', 'age' => 30, 'tipo' => 'dois'])->assertCreated();
         $this->patchJson("/api/v1/pacients/{$pacient->id}", ['age' => 40])->assertOk();
         $this->deleteJson("/api/v1/pacients/{$pacient->id}")->assertNoContent();

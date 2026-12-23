@@ -82,8 +82,10 @@ alcançável pelo host. Não reutilize em produção a senha do arquivo de exemp
 
 Os endpoints de pacientes exigem sessão de conta médica ativa e cada médico
 acessa somente os próprios pacientes (o cadastro os vincula ao médico logado).
-`GET /api/v1/dashboard` retorna o total, o ranking dos tipos e os pacientes
-ordenados por tipo. O login e o logout utilizam
+`GET /api/v1/dashboard` retorna o total, o ranking dos tipos e uma lista
+paginada de pacientes ordenados por tipo. As listagens de pacientes aceitam
+`page` e `per_page`, com valores padrão 1 e 20, respectivamente, e máximo de
+100 itens por página. O login e o logout utilizam
 token CSRF e cookie na mesma origem. Consulte o README da raiz para
 configuração, gestão de contas e cuidados de implantação.
 

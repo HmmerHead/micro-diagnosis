@@ -27,9 +27,12 @@ class PacientTest extends TestCase
 
         $this->getJson('/api/v1/pacients')
             ->assertOk()
-            ->assertJsonCount(2)
-            ->assertJsonPath('0.id', $firstPacient->id)
-            ->assertJsonPath('0.name', 'Ana Souza');
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $firstPacient->id)
+            ->assertJsonPath('data.0.name', 'Ana Souza')
+            ->assertJsonPath('current_page', 1)
+            ->assertJsonPath('per_page', 20)
+            ->assertJsonPath('total', 2);
 
         $this->getJson("/api/v1/pacients/{$firstPacient->id}")
             ->assertOk()
@@ -122,10 +125,36 @@ class PacientTest extends TestCase
         $foreign = Pacient::factory()->for(Doctor::factory())->create();
         Pacient::factory()->create();
 
-        $this->getJson('/api/v1/pacients')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $own->id);
+        $this->getJson('/api/v1/pacients')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $own->id);
         $this->getJson("/api/v1/pacients/{$foreign->id}")->assertNotFound();
         $this->patchJson("/api/v1/pacients/{$foreign->id}", ['age' => 1])->assertNotFound();
         $this->deleteJson("/api/v1/pacients/{$foreign->id}")->assertNotFound();
         $this->assertDatabaseHas('pacients', ['id' => $foreign->id]);
+    }
+
+    public function test_pacients_are_paginated_in_id_order(): void
+    {
+        $pacients = Pacient::factory()->for($this->doctor)->count(45)->create();
+        Pacient::factory()->for(Doctor::factory())->create();
+
+        $this->getJson('/api/v1/pacients?per_page=20&page=2')
+            ->assertOk()
+            ->assertJsonCount(20, 'data')
+            ->assertJsonPath('current_page', 2)
+            ->assertJsonPath('per_page', 20)
+            ->assertJsonPath('last_page', 3)
+            ->assertJsonPath('total', 45)
+            ->assertJsonPath('data.0.id', $pacients[20]->id)
+            ->assertJsonPath('data.19.id', $pacients[39]->id);
+    }
+
+    public function test_pagination_parameters_are_validated(): void
+    {
+        $this->getJson('/api/v1/pacients?page=0&per_page=101')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['page', 'per_page']);
     }
 }

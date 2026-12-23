@@ -5,20 +5,33 @@ import {
   type Pacient,
   type PacientInput,
   type PacientTipo,
+  type Paginated,
   TIPOS,
   tipoLabel,
 } from '../api'
+import PaginationFeedback from './PaginationFeedback.vue'
+import PaginationControls from './PaginationControls.vue'
 
 const props = defineProps<{ token: string }>()
 
-const pacients = ref<Pacient[]>([])
+const pagination = ref<Paginated<Pacient>>({
+  data: [],
+  current_page: 1,
+  last_page: 1,
+  per_page: 20,
+  total: 0,
+})
 const editingId = ref<number | null>(null)
 const name = ref('')
 const age = ref<number | null>(null)
 const observation = ref('')
 const tipo = ref<PacientTipo>('um')
-const busy = ref(true)
+const busy = ref(false)
 const error = ref('')
+const loaded = ref(false)
+const paginationBusy = ref(false)
+const paginationError = ref('')
+const requestedPage = ref(1)
 
 function resetForm() {
   editingId.value = null
@@ -40,10 +53,37 @@ async function run(action: () => Promise<void>) {
   }
 }
 
-const load = () =>
-  run(async () => {
-    pacients.value = await apiRequest<Pacient[]>('/pacients')
-  })
+async function fetchPage(page: number) {
+  requestedPage.value = page
+  const path = page === 1 ? '/pacients' : `/pacients?page=${page}`
+  const next = await apiRequest<Paginated<Pacient>>(path)
+  if (next.data.length === 0 && next.current_page > next.last_page) {
+    requestedPage.value = next.last_page
+    const fallbackPath =
+      requestedPage.value === 1
+        ? '/pacients'
+        : `/pacients?page=${requestedPage.value}`
+    pagination.value = await apiRequest<Paginated<Pacient>>(fallbackPath)
+    return
+  }
+  pagination.value = next
+}
+
+async function loadPage(page = pagination.value.current_page) {
+  paginationBusy.value = true
+  paginationError.value = ''
+  try {
+    await fetchPage(page)
+    loaded.value = true
+  } catch (cause) {
+    paginationError.value =
+      cause instanceof Error
+        ? cause.message
+        : 'Não foi possível carregar os pacientes.'
+  } finally {
+    paginationBusy.value = false
+  }
+}
 
 function edit(pacient: Pacient) {
   editingId.value = pacient.id
@@ -67,7 +107,7 @@ const save = () =>
       { method: editing ? 'PATCH' : 'POST', token: props.token, body },
     )
     resetForm()
-    pacients.value = await apiRequest<Pacient[]>('/pacients')
+    await loadPage()
   })
 
 const remove = (pacient: Pacient) =>
@@ -77,10 +117,10 @@ const remove = (pacient: Pacient) =>
       token: props.token,
     })
     if (editingId.value === pacient.id) resetForm()
-    pacients.value = await apiRequest<Pacient[]>('/pacients')
+    await loadPage()
   })
 
-onMounted(load)
+onMounted(() => loadPage(1))
 </script>
 
 <template>
@@ -110,7 +150,7 @@ onMounted(load)
         <textarea id="pacient-observation" v-model="observation" rows="3"></textarea>
       </div>
       <div class="panel-actions">
-        <button type="submit" :disabled="busy">
+        <button type="submit" :disabled="busy || paginationBusy">
           {{ editingId === null ? 'Cadastrar' : 'Salvar' }}
         </button>
         <button v-if="editingId !== null" type="button" class="panel-secondary" @click="resetForm">
@@ -120,27 +160,48 @@ onMounted(load)
     </form>
 
     <p v-if="error" class="panel-notice" role="alert">{{ error }}</p>
+    <PaginationFeedback
+      :loading="paginationBusy"
+      :error="paginationError"
+      :initial="!loaded"
+      @retry="loadPage(requestedPage)"
+    />
 
-    <p v-if="!busy && pacients.length === 0" class="panel-muted">
+    <p
+      v-if="loaded && !paginationBusy && pagination.data.length === 0"
+      class="panel-muted"
+    >
       Nenhum paciente cadastrado.
     </p>
     <ul v-else class="panel-list" aria-label="Lista de pacientes">
-      <li v-for="pacient in pacients" :key="pacient.id" class="panel-list-item">
+      <li
+        v-for="pacient in pagination.data"
+        :key="pacient.id"
+        class="panel-list-item"
+      >
         <div>
           <strong>{{ pacient.name }}</strong>
           <span class="panel-muted"> · {{ pacient.age }} anos · Tipo {{ tipoLabel(pacient.tipo) }}</span>
           <p v-if="pacient.observation" class="panel-muted">{{ pacient.observation }}</p>
         </div>
         <div class="panel-actions">
-          <button type="button" class="panel-secondary" :disabled="busy" @click="edit(pacient)">
+          <button type="button" class="panel-secondary" :disabled="busy || paginationBusy" @click="edit(pacient)">
             Editar
           </button>
-          <button type="button" class="panel-secondary" :disabled="busy" @click="remove(pacient)">
+          <button type="button" class="panel-secondary" :disabled="busy || paginationBusy" @click="remove(pacient)">
             Excluir
           </button>
         </div>
       </li>
     </ul>
+    <PaginationControls
+      label="Paginação de pacientes"
+      :current-page="pagination.current_page"
+      :last-page="pagination.last_page"
+      :total="pagination.total"
+      :disabled="busy || paginationBusy"
+      @change="loadPage"
+    />
   </section>
 </template>
 

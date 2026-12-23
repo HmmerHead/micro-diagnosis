@@ -7,6 +7,8 @@ use App\Modules\Doctor\Models\Doctor;
 use App\Modules\Pacient\Http\Requests\StorePacientRequest;
 use App\Modules\Pacient\Http\Requests\UpdatePacientRequest;
 use App\Modules\Pacient\Models\Pacient;
+use App\Modules\Pagination\Contracts\PaginatesResults;
+use App\Modules\Pagination\Http\Requests\PaginationRequest;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
@@ -18,10 +20,16 @@ use Illuminate\Http\Response;
 #[Group(name: 'Pacients', description: 'Operações de cadastro e consulta dos pacientes do médico autenticado.')]
 class PacientController
 {
+    public function __construct(private readonly PaginatesResults $paginator) {}
+
     #[Endpoint(operationId: 'pacients.list', title: 'Listar pacientes')]
-    public function index(Request $request): JsonResponse
+    public function index(PaginationRequest $request): JsonResponse
     {
-        return response()->json($this->doctorPacients($request)->orderBy('id')->get());
+        $query = $this->doctorPacients($request)->orderBy('id')->getQuery();
+
+        return response()->json(
+            $this->paginator->paginateQuery($query, $request->pagination()),
+        );
     }
 
     #[Endpoint(operationId: 'pacients.create', title: 'Cadastrar paciente')]

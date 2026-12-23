@@ -32,7 +32,10 @@ class DashboardTest extends TestCase
             ->assertJsonPath('ranking_por_tipo.1', ['tipo' => 'quatro', 'label' => 'Quatro', 'total' => 1, 'posicao' => 2])
             ->assertJsonPath('ranking_por_tipo.2.tipo', 'tres')
             ->assertJsonPath('ranking_por_tipo.3', ['tipo' => 'dois', 'label' => 'Dois', 'total' => 0, 'posicao' => 4])
-            ->assertJsonPath('pacientes.*.name', ['Ana', 'Caio', 'Bia', 'Davi', 'Zeca']);
+            ->assertJsonPath('pacientes.data.*.name', ['Ana', 'Caio', 'Bia', 'Davi', 'Zeca'])
+            ->assertJsonPath('pacientes.current_page', 1)
+            ->assertJsonPath('pacientes.per_page', 20)
+            ->assertJsonPath('pacientes.total', 5);
     }
 
     public function test_dashboard_is_empty_for_a_doctor_without_pacients(): void
@@ -43,6 +46,44 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertJsonPath('total', 0)
             ->assertJsonCount(4, 'ranking_por_tipo')
-            ->assertJsonCount(0, 'pacientes');
+            ->assertJsonCount(0, 'pacientes.data')
+            ->assertJsonPath('pacientes.total', 0);
+    }
+
+    public function test_dashboard_paginates_only_the_patient_list(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->actingAs($doctor->user);
+        foreach ([['Zeca', 'um'], ['Ana', 'quatro'], ['Bia', 'um'], ['Caio', 'tres'], ['Davi', 'um']] as [$name, $tipo]) {
+            Pacient::factory()->for($doctor)->create(['name' => $name, 'tipo' => $tipo]);
+        }
+
+        $this->getJson('/api/v1/dashboard?per_page=2&page=2')
+            ->assertOk()
+            ->assertJsonPath('total', 5)
+            ->assertJsonPath('ranking_por_tipo.0.total', 3)
+            ->assertJsonCount(2, 'pacientes.data')
+            ->assertJsonPath('pacientes.data.*.name', ['Bia', 'Davi'])
+            ->assertJsonPath('pacientes.current_page', 2)
+            ->assertJsonPath('pacientes.per_page', 2)
+            ->assertJsonPath('pacientes.total', 5);
+    }
+
+    public function test_dashboard_pagination_has_a_unique_stable_order(): void
+    {
+        $doctor = Doctor::factory()->create();
+        $this->actingAs($doctor->user);
+        $pacients = Pacient::factory()
+            ->for($doctor)
+            ->count(3)
+            ->create(['name' => 'Mesmo Nome', 'tipo' => 'quatro']);
+
+        $this->getJson('/api/v1/dashboard?per_page=1&page=1')
+            ->assertOk()
+            ->assertJsonPath('pacientes.data.0.id', $pacients[0]->id);
+
+        $this->getJson('/api/v1/dashboard?per_page=1&page=2')
+            ->assertOk()
+            ->assertJsonPath('pacientes.data.0.id', $pacients[1]->id);
     }
 }

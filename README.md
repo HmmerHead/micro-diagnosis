@@ -234,12 +234,12 @@ preservar os contratos das versões existentes.
 | Método | Caminho | Resposta |
 | --- | --- | --- |
 | `GET` | `/api/v1/health` | `200`, `{"status":"ok"}` |
-| `GET` | `/api/v1/pacients` | `200`, lista de pacientes |
+| `GET` | `/api/v1/pacients` | `200`, pacientes paginados |
 | `POST` | `/api/v1/pacients` | `201`, paciente cadastrado |
 | `GET` | `/api/v1/pacients/{id}` | `200`, paciente |
 | `PUT`/`PATCH` | `/api/v1/pacients/{id}` | `200`, paciente atualizado |
 | `DELETE` | `/api/v1/pacients/{id}` | `204`, sem conteúdo |
-| `GET` | `/api/v1/dashboard` | `200`, total, ranking por tipo e pacientes ordenados por tipo |
+| `GET` | `/api/v1/dashboard` | `200`, total, ranking por tipo e pacientes paginados |
 
 ```sh
 curl http://localhost:5173/api/v1/health
@@ -254,6 +254,13 @@ O dashboard consulta somente os pacientes do médico autenticado e é organizado
 em resumo, distribuição circular por tipo, ranking e lista de pacientes. Os
 componentes do painel são independentes e o gráfico circular recebe segmentos
 genéricos, permitindo reutilização em futuras visualizações.
+
+As listagens de pacientes aceitam os parâmetros `page` e `per_page`. A página
+inicial é 1, o tamanho padrão é 20 e o máximo é 100 itens por página. A
+resposta inclui os pacientes em `data` e os metadados do paginator, como
+`current_page`, `per_page`, `total` e `last_page`. No dashboard, somente a
+propriedade `pacientes` é paginada; `total` e `ranking_por_tipo` continuam
+representando todos os pacientes do médico.
 
 Novas rotas e operações devem seguir as convenções de
 [`backend/AGENTS.md`](backend/AGENTS.md) e ser cobertas por testes HTTP.

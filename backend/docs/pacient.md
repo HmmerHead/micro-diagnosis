@@ -34,7 +34,7 @@ alteração exigem token CSRF.
 
 | Método | Caminho | Ação | Resposta |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/pacients` | Lista os pacientes em ordem de ID | `200 OK`, array |
+| `GET` | `/api/v1/pacients` | Lista os pacientes em ordem de ID | `200 OK`, envelope paginado |
 | `POST` | `/api/v1/pacients` | Cadastra um paciente | `201 Created`, objeto |
 | `GET` | `/api/v1/pacients/{id}` | Consulta um paciente | `200 OK`, objeto |
 | `PUT`, `PATCH` | `/api/v1/pacients/{id}` | Atualiza os campos enviados | `200 OK`, objeto atualizado |
@@ -55,12 +55,20 @@ persistidos.
 Dados inválidos retornam `422 Unprocessable Entity` com detalhes por campo.
 Um paciente inexistente retorna `404 Not Found`.
 
+`GET /api/v1/pacients` aceita os parâmetros de query `page` (inteiro maior que
+zero) e `per_page` (inteiro entre 1 e 100). O valor padrão é a página 1 com 20
+itens. Os pacientes ficam em `data`; o envelope também informa
+`current_page`, `per_page`, `total`, `last_page` e links de navegação.
+
 ## Dashboard
 
 `GET /api/v1/dashboard` retorna, para o médico autenticado: `total` de pacientes,
 `ranking_por_tipo` (os quatro tipos ordenados por quantidade de pacientes, com
 desempate pelo tipo maior, cada item com `tipo`, `label`, `total` e `posicao`) e
-`pacientes` (pacientes ordenados do tipo Quatro ao Um e, em seguida, por nome).
+`pacientes` (envelope paginado com os pacientes ordenados do tipo Quatro ao Um
+e, em seguida, por nome). Os mesmos parâmetros `page` e `per_page` são aceitos.
+O total e o ranking sempre consideram todos os pacientes do médico, não apenas
+a página atual.
 
 ## Testes
 

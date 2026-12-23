@@ -8,10 +8,16 @@ const dashboard = {
     { tipo: 'quatro', label: 'Quatro', total: 2, posicao: 1 },
     { tipo: 'um', label: 'Um', total: 0, posicao: 2 },
   ],
-  pacientes: [
-    { id: 1, name: 'Ana', age: 30, observation: null, tipo: 'quatro' },
-    { id: 2, name: 'Bia', age: 41, observation: null, tipo: 'quatro' },
-  ],
+  pacientes: {
+    data: [
+      { id: 1, name: 'Ana', age: 30, observation: null, tipo: 'quatro' },
+      { id: 2, name: 'Bia', age: 41, observation: null, tipo: 'quatro' },
+    ],
+    current_page: 1,
+    last_page: 1,
+    per_page: 20,
+    total: 2,
+  },
 }
 
 function respond(body: unknown, status = 200) {
@@ -66,7 +72,13 @@ it('registers a pacient with its tipo and refreshes the list', async () => {
   }
   const { wrapper, fetchMock } = await signIn({
     'GET /api/v1/dashboard': dashboard,
-    'GET /api/v1/pacients': [],
+    'GET /api/v1/pacients': {
+      data: [],
+      current_page: 1,
+      last_page: 1,
+      per_page: 20,
+      total: 0,
+    },
     'POST /api/v1/pacients': created,
   })
   const nav = wrapper.get('.app-nav').findAll('button')
@@ -90,5 +102,42 @@ it('registers a pacient with its tipo and refreshes the list', async () => {
     tipo: 'tres',
   })
   expect((init.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('csrf')
+  wrapper.unmount()
+})
+
+it('loads another patient management page', async () => {
+  const { wrapper, fetchMock } = await signIn({
+    'GET /api/v1/dashboard': dashboard,
+    'GET /api/v1/pacients': {
+      data: [{ id: 1, name: 'Ana', age: 30, observation: null, tipo: 'um' }],
+      current_page: 1,
+      last_page: 2,
+      per_page: 1,
+      total: 2,
+    },
+    'GET /api/v1/pacients?page=2': {
+      data: [{ id: 2, name: 'Bia', age: 41, observation: null, tipo: 'dois' }],
+      current_page: 2,
+      last_page: 2,
+      per_page: 1,
+      total: 2,
+    },
+  })
+  const nav = wrapper.get('.app-nav').findAll('button')
+  await nav[1].trigger('click')
+  await flushPromises()
+
+  await wrapper
+    .get('[aria-label="Paginação de pacientes"]')
+    .findAll('button')[1]
+    .trigger('click')
+  await flushPromises()
+
+  expect(
+    fetchMock.mock.calls.some(([url]) => url === '/api/v1/pacients?page=2'),
+  ).toBe(true)
+  expect(wrapper.get('[aria-label="Lista de pacientes"]').text()).toContain(
+    'Bia',
+  )
   wrapper.unmount()
 })

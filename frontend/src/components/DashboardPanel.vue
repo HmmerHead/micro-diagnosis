@@ -6,21 +6,42 @@ import { apiRequest, type DashboardData } from '../api'
 import DashboardPacientList from './DashboardPacientList.vue'
 import DashboardRanking from './DashboardRanking.vue'
 import DashboardTypeDistribution from './DashboardTypeDistribution.vue'
+import PaginationFeedback from './PaginationFeedback.vue'
 
 const data = ref<DashboardData | null>(null)
 const busy = ref(true)
 const error = ref('')
+const requestedPage = ref(1)
 
-onMounted(async () => {
+async function loadPage(page = 1) {
+  requestedPage.value = page
+  busy.value = true
+  error.value = ''
   try {
-    data.value = await apiRequest<DashboardData>('/dashboard')
+    const path = page === 1 ? '/dashboard' : `/dashboard?page=${page}`
+    const next = await apiRequest<DashboardData>(path)
+    if (
+      next.pacientes.data.length === 0 &&
+      next.pacientes.current_page > next.pacientes.last_page
+    ) {
+      requestedPage.value = next.pacientes.last_page
+      const fallbackPath =
+        requestedPage.value === 1
+          ? '/dashboard'
+          : `/dashboard?page=${requestedPage.value}`
+      data.value = await apiRequest<DashboardData>(fallbackPath)
+      return
+    }
+    data.value = next
   } catch (cause) {
     error.value =
       cause instanceof Error ? cause.message : 'Erro ao carregar o dashboard.'
   } finally {
     busy.value = false
   }
-})
+}
+
+onMounted(() => loadPage(1))
 </script>
 
 <template>
@@ -33,12 +54,21 @@ onMounted(async () => {
       <p class="panel-muted">Acompanhe seus pacientes e a distribuição entre os tipos.</p>
     </header>
 
-    <p v-if="busy" class="panel-muted">Carregando…</p>
-    <p v-else-if="error" class="panel-notice" role="alert">{{ error }}</p>
-    <div v-else-if="data" class="dashboard-panel-grid">
+    <PaginationFeedback
+      :loading="busy"
+      :error="error"
+      :initial="data === null"
+      @retry="loadPage(requestedPage)"
+    />
+    <div v-if="data" class="dashboard-panel-grid">
       <DashboardRanking :ranking="data.ranking_por_tipo" />
       <DashboardTypeDistribution :ranking="data.ranking_por_tipo" />
-      <DashboardPacientList :pacients="data.pacientes" :total="data.total" />
+      <DashboardPacientList
+        :pagination="data.pacientes"
+        :total="data.total"
+        :busy="busy"
+        @change="loadPage"
+      />
     </div>
   </section>
 </template>
