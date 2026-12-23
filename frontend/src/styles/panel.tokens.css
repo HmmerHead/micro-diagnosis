@@ -1,5 +1,5 @@
 .panel {
-  --panel-max-width: 46rem;
+  --panel-max-width: 72rem;
   --panel-padding: var(--layout-panel-padding);
   --panel-background: var(--color-surface);
   --panel-border: var(--color-border-subtle);
@@ -9,4 +9,8 @@
   --panel-disabled-background: var(--color-disabled-background);
   --panel-disabled-text: var(--color-disabled-text);
   --panel-shadow: 0 1rem 2.5rem var(--color-shadow);
+}
+
+.panel.pacient-manager {
+  --panel-max-width: 72rem;
 }

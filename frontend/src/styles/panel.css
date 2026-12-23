@@ -129,7 +129,7 @@
   outline-offset: 2px;
 }
 
-.panel-list {
+.panel-card-list {
   display: grid;
   gap: var(--space-small);
   padding: 0;
@@ -137,19 +137,176 @@
   list-style: none;
 }
 
-.panel-list-item {
+.panel-item-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-medium);
+  align-items: center;
+  padding: var(--space-medium);
+  overflow: hidden;
+  background: var(--panel-background);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-control);
+  box-shadow: 0 0.25rem 0.75rem rgb(23 32 51 / 4%);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.panel-item-card:hover {
+  border-color: var(--panel-accent);
+  transform: translateY(-1px);
+}
+
+.panel-item-card-active {
+  border-color: var(--panel-accent);
+  box-shadow:
+    0 0 0 2px var(--panel-accent),
+    0 0.5rem 1rem rgb(23 32 51 / 8%);
+}
+
+.panel-item-card p {
+  margin-top: var(--space-small);
+}
+
+.pacient-manager-layout {
+  display: grid;
+  grid-template-areas: "editor list";
+  grid-template-columns: minmax(18rem, 0.75fr) minmax(0, 1.25fr);
+  gap: var(--space-extra-large);
+  align-items: start;
+  margin-top: var(--space-large);
+}
+
+.pacient-manager h3 {
+  margin-top: 0;
+}
+
+.pacient-manager-list,
+.pacient-manager-editor {
+  min-width: 0;
+}
+
+.pacient-manager-list {
+  grid-area: list;
+}
+
+.pacient-manager-editor {
+  grid-area: editor;
+  padding: var(--space-large);
+  background: var(--panel-background);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 0.5rem 1.5rem rgb(23 32 51 / 6%);
+}
+
+.pacient-manager-editor .panel-form {
+  margin-bottom: 0;
+}
+
+.panel-item-content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  flex: 1 1 18rem;
+  gap: var(--space-medium);
+  align-items: start;
+  min-width: 0;
+}
+
+.panel-item-avatar {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--panel-background);
+  place-items: center;
+  background: var(--panel-accent);
+  border-radius: 50%;
+  font-size: 1.125rem;
+  font-weight: var(--font-weight-bold);
+}
+
+.panel-item-main {
+  display: grid;
+  gap: var(--space-small);
+  min-width: 0;
+}
+
+.panel-item-title {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-small);
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-control-vertical) var(--space-control-horizontal);
+}
+
+.panel-item-title strong {
+  overflow-wrap: anywhere;
+}
+
+.panel-item-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+}
+
+.panel-item-metadata span {
+  padding: 0.125rem var(--space-small);
+  color: var(--panel-muted-color);
+  background: var(--color-background);
   border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  font-size: var(--font-size-small);
+}
+
+.panel-item-description {
+  overflow-wrap: anywhere;
+}
+
+.pacient-editing-label {
+  padding: 0.125rem var(--space-small);
+  color: var(--panel-background);
+  background: var(--panel-accent);
+  border-radius: 999px;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.panel-item-actions {
+  justify-content: flex-end;
+}
+
+.pacient-delete-confirmation {
+  flex-basis: 100%;
+  padding: var(--space-medium);
+  border: 1px solid var(--panel-accent);
   border-radius: var(--radius-control);
 }
 
-.panel-list-item p {
-  margin-top: var(--space-small);
+.pacient-delete-confirmation p {
+  margin: var(--space-small) 0 var(--space-medium);
+}
+
+@media (width <= 58rem) {
+  .pacient-manager-layout {
+    grid-template-areas:
+      "editor"
+      "list";
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (width <= 34rem) {
+  .panel-item-content {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+
+  .panel-item-actions {
+    justify-content: flex-start;
+  }
+
+  .panel-item-card {
+    align-items: stretch;
+  }
 }
 
 .pagination-controls {

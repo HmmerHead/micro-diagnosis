@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import {
   apiRequest,
   type Pacient,
@@ -32,6 +32,11 @@ const loaded = ref(false)
 const paginationBusy = ref(false)
 const paginationError = ref('')
 const requestedPage = ref(1)
+const pendingDeletion = ref<Pacient | null>(null)
+const deletionTrigger = ref<HTMLButtonElement | null>(null)
+const deletionCancelButton = ref<
+  HTMLButtonElement[] | HTMLButtonElement | null
+>(null)
 
 function resetForm() {
   editingId.value = null
@@ -86,6 +91,7 @@ async function loadPage(page = pagination.value.current_page) {
 }
 
 function edit(pacient: Pacient) {
+  pendingDeletion.value = null
   editingId.value = pacient.id
   name.value = pacient.name
   age.value = pacient.age
@@ -110,12 +116,31 @@ const save = () =>
     await loadPage()
   })
 
+async function requestRemoval(pacient: Pacient, event: MouseEvent) {
+  deletionTrigger.value = event.currentTarget as HTMLButtonElement
+  pendingDeletion.value = pacient
+  await nextTick()
+  const cancelButton = Array.isArray(deletionCancelButton.value)
+    ? deletionCancelButton.value[0]
+    : deletionCancelButton.value
+  cancelButton?.focus()
+}
+
+async function cancelRemoval() {
+  pendingDeletion.value = null
+  await nextTick()
+  deletionTrigger.value?.focus()
+  deletionTrigger.value = null
+}
+
 const remove = (pacient: Pacient) =>
   run(async () => {
     await apiRequest<void>(`/pacients/${pacient.id}`, {
       method: 'DELETE',
       token: props.token,
     })
+    pendingDeletion.value = null
+    deletionTrigger.value = null
     if (editingId.value === pacient.id) resetForm()
     await loadPage()
   })
@@ -124,84 +149,169 @@ onMounted(() => loadPage(1))
 </script>
 
 <template>
-  <section class="panel" aria-labelledby="pacients-title">
+  <section class="panel pacient-manager" aria-labelledby="pacients-title">
     <h2 id="pacients-title">Pacientes</h2>
 
-    <form class="panel-form" @submit.prevent="save">
-      <h3>{{ editingId === null ? 'Novo paciente' : 'Editar paciente' }}</h3>
-      <div class="panel-field">
-        <label for="pacient-name">Nome</label>
-        <input id="pacient-name" v-model="name" maxlength="255" required />
-      </div>
-      <div class="panel-field">
-        <label for="pacient-age">Idade</label>
-        <input id="pacient-age" v-model.number="age" type="number" min="0" max="150" required />
-      </div>
-      <div class="panel-field">
-        <label for="pacient-tipo">Tipo</label>
-        <select id="pacient-tipo" v-model="tipo" required>
-          <option v-for="item in TIPOS" :key="item.value" :value="item.value">
-            {{ item.label }}
-          </option>
-        </select>
-      </div>
-      <div class="panel-field">
-        <label for="pacient-observation">Observação</label>
-        <textarea id="pacient-observation" v-model="observation" rows="3"></textarea>
-      </div>
-      <div class="panel-actions">
-        <button type="submit" :disabled="busy || paginationBusy">
-          {{ editingId === null ? 'Cadastrar' : 'Salvar' }}
-        </button>
-        <button v-if="editingId !== null" type="button" class="panel-secondary" @click="resetForm">
-          Cancelar
-        </button>
-      </div>
-    </form>
+    <div class="pacient-manager-layout">
+      <section class="pacient-manager-list" aria-labelledby="pacients-list-title">
+        <h3 id="pacients-list-title">Pacientes cadastrados</h3>
 
-    <p v-if="error" class="panel-notice" role="alert">{{ error }}</p>
-    <PaginationFeedback
-      :loading="paginationBusy"
-      :error="paginationError"
-      :initial="!loaded"
-      @retry="loadPage(requestedPage)"
-    />
+        <PaginationFeedback
+          :loading="paginationBusy"
+          :error="paginationError"
+          :initial="!loaded"
+          @retry="loadPage(requestedPage)"
+        />
 
-    <p
-      v-if="loaded && !paginationBusy && pagination.data.length === 0"
-      class="panel-muted"
-    >
-      Nenhum paciente cadastrado.
-    </p>
-    <ul v-else class="panel-list" aria-label="Lista de pacientes">
-      <li
-        v-for="pacient in pagination.data"
-        :key="pacient.id"
-        class="panel-list-item"
-      >
-        <div>
-          <strong>{{ pacient.name }}</strong>
-          <span class="panel-muted"> · {{ pacient.age }} anos · Tipo {{ tipoLabel(pacient.tipo) }}</span>
-          <p v-if="pacient.observation" class="panel-muted">{{ pacient.observation }}</p>
-        </div>
-        <div class="panel-actions">
-          <button type="button" class="panel-secondary" :disabled="busy || paginationBusy" @click="edit(pacient)">
-            Editar
-          </button>
-          <button type="button" class="panel-secondary" :disabled="busy || paginationBusy" @click="remove(pacient)">
-            Excluir
-          </button>
-        </div>
-      </li>
-    </ul>
-    <PaginationControls
-      label="Paginação de pacientes"
-      :current-page="pagination.current_page"
-      :last-page="pagination.last_page"
-      :total="pagination.total"
-      :disabled="busy || paginationBusy"
-      @change="loadPage"
-    />
+        <p
+          v-if="loaded && !paginationBusy && pagination.data.length === 0"
+          class="panel-muted"
+        >
+          Nenhum paciente cadastrado.
+        </p>
+        <ul v-else class="panel-card-list" aria-label="Lista de pacientes">
+          <li
+            v-for="pacient in pagination.data"
+            :key="pacient.id"
+            class="panel-item-card"
+            :class="{ 'panel-item-card-active': editingId === pacient.id }"
+            :aria-current="editingId === pacient.id ? 'true' : undefined"
+          >
+            <div class="panel-item-content">
+              <span class="panel-item-avatar" aria-hidden="true">
+                {{ pacient.name.charAt(0).toUpperCase() }}
+              </span>
+              <div class="panel-item-main">
+                <div class="panel-item-title">
+                  <strong>{{ pacient.name }}</strong>
+                  <span
+                    v-if="editingId === pacient.id"
+                    class="pacient-editing-label"
+                  >
+                    Em edição
+                  </span>
+                </div>
+                <div class="panel-item-metadata">
+                  <span>{{ pacient.age }} anos</span>
+                  <span>Tipo {{ tipoLabel(pacient.tipo) }}</span>
+                </div>
+                <p
+                  v-if="pacient.observation"
+                  class="panel-muted panel-item-description"
+                >
+                  {{ pacient.observation }}
+                </p>
+              </div>
+            </div>
+            <div class="panel-actions panel-item-actions">
+              <button
+                type="button"
+                class="panel-secondary"
+                :disabled="busy || paginationBusy"
+                :aria-pressed="editingId === pacient.id"
+                @click="edit(pacient)"
+              >
+                {{ editingId === pacient.id ? 'Editando' : 'Editar' }}
+              </button>
+              <button
+                type="button"
+                class="panel-secondary"
+                :disabled="busy || paginationBusy"
+                @click="requestRemoval(pacient, $event)"
+              >
+                Excluir
+              </button>
+            </div>
+            <div
+              v-if="pendingDeletion?.id === pacient.id"
+              class="pacient-delete-confirmation"
+              role="alertdialog"
+              :aria-labelledby="`delete-title-${pacient.id}`"
+              :aria-describedby="`delete-description-${pacient.id}`"
+              @keydown.esc.prevent="cancelRemoval"
+            >
+              <strong :id="`delete-title-${pacient.id}`">Confirmar exclusão</strong>
+              <p :id="`delete-description-${pacient.id}`">
+                Excluir {{ pacient.name }}? Essa ação não pode ser desfeita.
+              </p>
+              <div class="panel-actions">
+                <button
+                  ref="deletionCancelButton"
+                  type="button"
+                  class="panel-secondary"
+                  :disabled="busy"
+                  @click="cancelRemoval"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  :disabled="busy || paginationBusy"
+                  @click="remove(pacient)"
+                >
+                  Excluir paciente
+                </button>
+              </div>
+            </div>
+          </li>
+        </ul>
+        <PaginationControls
+          label="Paginação de pacientes"
+          :current-page="pagination.current_page"
+          :last-page="pagination.last_page"
+          :total="pagination.total"
+          :disabled="busy || paginationBusy"
+          @change="loadPage"
+        />
+      </section>
+
+      <div class="pacient-manager-editor">
+        <form class="panel-form" @submit.prevent="save">
+          <h3>{{ editingId === null ? 'Novo paciente' : 'Editar paciente' }}</h3>
+          <div class="panel-field">
+            <label for="pacient-name">Nome</label>
+            <input id="pacient-name" v-model="name" maxlength="255" required />
+          </div>
+          <div class="panel-field">
+            <label for="pacient-age">Idade</label>
+            <input
+              id="pacient-age"
+              v-model.number="age"
+              type="number"
+              min="0"
+              max="150"
+              required
+            />
+          </div>
+          <div class="panel-field">
+            <label for="pacient-tipo">Tipo</label>
+            <select id="pacient-tipo" v-model="tipo" required>
+              <option v-for="item in TIPOS" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </option>
+            </select>
+          </div>
+          <div class="panel-field">
+            <label for="pacient-observation">Observação</label>
+            <textarea id="pacient-observation" v-model="observation" rows="3"></textarea>
+          </div>
+          <div class="panel-actions">
+            <button type="submit" :disabled="busy || paginationBusy">
+              {{ editingId === null ? 'Cadastrar' : 'Salvar' }}
+            </button>
+            <button
+              v-if="editingId !== null"
+              type="button"
+              class="panel-secondary"
+              @click="resetForm"
+            >
+              Cancelar edição
+            </button>
+          </div>
+        </form>
+        <p v-if="error" class="panel-notice" role="alert">{{ error }}</p>
+      </div>
+    </div>
   </section>
 </template>
 

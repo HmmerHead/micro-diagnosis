@@ -24,11 +24,36 @@ defineEmits<{
     <p v-if="pagination.data.length === 0" class="panel-muted">
       Nenhum paciente cadastrado.
     </p>
-    <ol v-else class="dashboard-pacient-list-items" aria-label="Pacientes por tipo">
-      <li v-for="pacient in pagination.data" :key="pacient.id">
-        <span class="dashboard-pacient-list-type">Tipo {{ tipoLabel(pacient.tipo) }}</span>
-        <strong>{{ pacient.name }}</strong>
-        <span class="panel-muted">{{ pacient.age }} anos</span>
+    <ol
+      v-else
+      class="panel-card-list dashboard-pacient-list-items"
+      aria-label="Pacientes por tipo"
+    >
+      <li
+        v-for="pacient in pagination.data"
+        :key="pacient.id"
+        class="panel-item-card"
+      >
+        <div class="panel-item-content">
+          <span class="panel-item-avatar" aria-hidden="true">
+            {{ pacient.name.charAt(0).toUpperCase() }}
+          </span>
+          <div class="panel-item-main">
+            <div class="panel-item-title">
+              <strong>{{ pacient.name }}</strong>
+            </div>
+            <div class="panel-item-metadata">
+              <span>{{ pacient.age }} anos</span>
+              <span>Tipo {{ tipoLabel(pacient.tipo) }}</span>
+            </div>
+            <p
+              v-if="pacient.observation"
+              class="panel-muted panel-item-description"
+            >
+              {{ pacient.observation }}
+            </p>
+          </div>
+        </div>
       </li>
     </ol>
     <PaginationControls

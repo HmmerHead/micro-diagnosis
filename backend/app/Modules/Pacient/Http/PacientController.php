@@ -9,6 +9,7 @@ use App\Modules\Pacient\Http\Requests\UpdatePacientRequest;
 use App\Modules\Pacient\Models\Pacient;
 use App\Modules\Pagination\Contracts\PaginatesResults;
 use App\Modules\Pagination\Http\Requests\PaginationRequest;
+use App\Modules\Pagination\Domain\Pagination;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
@@ -28,7 +29,13 @@ class PacientController
         $query = $this->doctorPacients($request)->orderBy('id')->getQuery();
 
         return response()->json(
-            $this->paginator->paginateQuery($query, $request->pagination()),
+            $this->paginator->paginateQuery(
+                $query,
+                new Pagination(
+                    page: $request->pagination()->page,
+                    perPage: 10,
+                ),
+            ),
         );
     }
 

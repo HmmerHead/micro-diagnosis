@@ -54,6 +54,15 @@ it('composes independent dashboard cards and a type distribution chart', async (
   expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
     'Ana',
   )
+  expect(wrapper.get('[aria-label="Pacientes por tipo"]').classes()).toContain(
+    'panel-card-list',
+  )
+  expect(
+    wrapper.findAll('.dashboard-pacient-list-items .panel-item-card'),
+  ).toHaveLength(2)
+  expect(
+    wrapper.findAll('.dashboard-pacient-list-items .panel-item-avatar'),
+  ).toHaveLength(2)
   wrapper.unmount()
 })
 
