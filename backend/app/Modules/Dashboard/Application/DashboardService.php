@@ -6,6 +6,7 @@ use App\Modules\Doctor\Models\Doctor;
 use App\Modules\Pacient\Domain\PacientFilters;
 use App\Modules\Pacient\Models\Pacient;
 use App\Modules\Pacient\Models\PacientTipo;
+use App\Modules\Pacient\Models\PacientTipoOpcao;
 use App\Modules\Pagination\Contracts\PaginatesResults;
 use App\Modules\Pagination\Domain\Pagination;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -19,7 +20,11 @@ final readonly class DashboardService
     /**
      * @return array{
      *     total: int,
-     *     ranking_por_tipo: Collection<int, array{tipo: string, label: string, total: int, posicao: int}>,
+     *     ranking_por_tipo: Collection<int, array{
+     *         tipo: string,
+     *         label: string,
+     *         opcoes: list<array{opcao: string, label: string, total: int, posicao: int}>
+     *     }>,
      *     pacientes: LengthAwarePaginator<int, Pacient>
      * }
      */
@@ -29,13 +34,15 @@ final readonly class DashboardService
         PacientFilters $filters,
     ): array {
         $query = $filters->apply($doctor->pacients()->getQuery());
-        $counts = $this->patientCounts($query);
 
         return [
-            'total' => $counts->sum(),
-            'ranking_por_tipo' => $this->rankingByTipo($counts),
+            'total' => (clone $query)->count(),
+            'ranking_por_tipo' => $this->rankingByTipo($query),
             'pacientes' => $this->paginator->paginateQuery(
-                $this->pacientsByTipo($query),
+                (clone $query)
+                    ->with('latestTipoAvaliacao.latestRevisao.opcoes')
+                    ->orderBy('name')
+                    ->orderBy('id'),
                 $pagination,
             ),
         ];
@@ -43,60 +50,64 @@ final readonly class DashboardService
 
     /**
      * @param  Builder<Pacient>  $query
-     * @return Collection<int, int>
+     * @return Collection<int, array{
+     *     tipo: string,
+     *     label: string,
+     *     opcoes: list<array{opcao: string, label: string, total: int, posicao: int}>
+     * }>
      */
-    private function patientCounts(Builder $query): Collection
-    {
-        /** @var Collection<int, int> $counts */
-        $counts = (clone $query)
-            ->selectRaw('pacient_tipo_id, COUNT(*) as total')
-            ->groupBy('pacient_tipo_id')
-            ->pluck('total', 'pacient_tipo_id')
-            ->map(fn (mixed $count): int => (int) $count);
-
-        return $counts;
-    }
-
-    /**
-     * @param  Collection<int, int>  $counts
-     * @return Collection<int, array{tipo: string, label: string, total: int, posicao: int}>
-     */
-    private function rankingByTipo(Collection $counts): Collection
+    private function rankingByTipo(Builder $query): Collection
     {
         return PacientTipo::query()
+            ->where('is_active', true)
+            ->with(['opcoes' => fn ($query) => $query
+                ->where('is_active', true)
+                ->orderBy('position')])
+            ->orderBy('position')
             ->get()
-            ->map(fn (PacientTipo $tipo): array => [
-                'tipo' => $tipo->value,
-                'label' => $tipo->label,
-                'total' => $counts->get((int) $tipo->getKey(), 0),
-                'weight' => $tipo->weight,
-                'id' => (int) $tipo->getKey(),
-            ])
-            ->sortBy([
-                ['total', 'desc'],
-                ['weight', 'desc'],
-                ['id', 'asc'],
-            ])
-            ->values()
-            ->map(fn (array $item, int $index): array => [
-                'tipo' => $item['tipo'],
-                'label' => $item['label'],
-                'total' => $item['total'],
-                'posicao' => $index + 1,
-            ]);
+            ->map(function (PacientTipo $tipo) use ($query): array {
+                /** @var list<array{opcao: string, label: string, total: int, posicao: int}> $opcoes */
+                $opcoes = $tipo->opcoes
+                    ->map(fn (PacientTipoOpcao $opcao): array => [
+                        'opcao' => $opcao->code,
+                        'label' => $opcao->label,
+                        'total' => $this->patientCountForOption($query, $tipo, $opcao),
+                        'position' => $opcao->position,
+                    ])
+                    ->sortBy([
+                        ['total', 'desc'],
+                        ['position', 'desc'],
+                    ])
+                    ->values()
+                    ->map(fn (array $item, int $index): array => [
+                        'opcao' => $item['opcao'],
+                        'label' => $item['label'],
+                        'total' => $item['total'],
+                        'posicao' => $index + 1,
+                    ])
+                    ->all();
+
+                return [
+                    'tipo' => $tipo->code,
+                    'label' => $tipo->label,
+                    'opcoes' => $opcoes,
+                ];
+            });
     }
 
-    /**
-     * @param  Builder<Pacient>  $query
-     * @return Builder<Pacient>
-     */
-    private function pacientsByTipo(Builder $query): Builder
-    {
+    /** @param  Builder<Pacient>  $query */
+    private function patientCountForOption(
+        Builder $query,
+        PacientTipo $tipo,
+        PacientTipoOpcao $opcao,
+    ): int {
         return (clone $query)
-            ->join('pacient_tipos', 'pacient_tipos.id', '=', 'pacients.pacient_tipo_id')
-            ->select('pacients.*')
-            ->orderByDesc('pacient_tipos.weight')
-            ->orderBy('pacients.name')
-            ->orderBy('pacients.id');
+            ->whereHas(
+                'latestTipoAvaliacao.latestRevisao.opcoes',
+                fn (Builder $options): Builder => $options
+                    ->where('tipo_code', $tipo->code)
+                    ->where('opcao_code', $opcao->code),
+            )
+            ->count();
     }
 }

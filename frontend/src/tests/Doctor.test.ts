@@ -2,17 +2,108 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../App.vue'
 
+const tipos = [
+  {
+    code: 'tipo_a',
+    label: 'Tipo A',
+    opcoes: [
+      { code: '1', label: '1' },
+      { code: '2', label: '2' },
+      { code: '3', label: '3' },
+    ],
+  },
+  {
+    code: 'tipo_b',
+    label: 'Tipo B',
+    opcoes: [
+      { code: 'sim', label: 'Sim' },
+      { code: 'nao', label: 'Não' },
+    ],
+  },
+  {
+    code: 'tipo_c',
+    label: 'Tipo C',
+    opcoes: [
+      { code: 'basico', label: 'Básico' },
+      { code: 'simples', label: 'Simples' },
+      { code: 'intermediario', label: 'Intermediário' },
+    ],
+  },
+]
+
+function pacient(id: number, name: string) {
+  return {
+    id,
+    name,
+    age: 30,
+    observation: null,
+    tipo_avaliacao_atual: {
+      id: id + 10,
+      created_at: '2026-01-10T10:00:00Z',
+      revisao_atual: {
+        id: id + 20,
+        revision: 1,
+        evaluated_at: '2026-01-10',
+        observation: null,
+        correction_reason: null,
+        is_correction: false,
+        created_at: '2026-01-10T10:00:00Z',
+        tipos: [
+          {
+            tipo: { code: 'tipo_a', label: 'Tipo A' },
+            opcao: { code: '1', label: '1' },
+          },
+          {
+            tipo: { code: 'tipo_b', label: 'Tipo B' },
+            opcao: { code: 'sim', label: 'Sim' },
+          },
+          {
+            tipo: { code: 'tipo_c', label: 'Tipo C' },
+            opcao: { code: 'basico', label: 'Básico' },
+          },
+        ],
+      },
+    },
+  }
+}
+
 const dashboard = {
   total: 2,
   ranking_por_tipo: [
-    { tipo: 'quatro', label: 'Quatro', total: 2, posicao: 1 },
-    { tipo: 'um', label: 'Um', total: 0, posicao: 2 },
+    {
+      tipo: 'tipo_a',
+      label: 'Tipo A',
+      opcoes: [
+        { opcao: '1', label: '1', total: 2, posicao: 1 },
+        { opcao: '2', label: '2', total: 0, posicao: 2 },
+        { opcao: '3', label: '3', total: 0, posicao: 3 },
+      ],
+    },
+    {
+      tipo: 'tipo_b',
+      label: 'Tipo B',
+      opcoes: [
+        { opcao: 'sim', label: 'Sim', total: 2, posicao: 1 },
+        { opcao: 'nao', label: 'Não', total: 0, posicao: 2 },
+      ],
+    },
+    {
+      tipo: 'tipo_c',
+      label: 'Tipo C',
+      opcoes: [
+        { opcao: 'basico', label: 'Básico', total: 2, posicao: 1 },
+        { opcao: 'simples', label: 'Simples', total: 0, posicao: 2 },
+        {
+          opcao: 'intermediario',
+          label: 'Intermediário',
+          total: 0,
+          posicao: 3,
+        },
+      ],
+    },
   ],
   pacientes: {
-    data: [
-      { id: 1, name: 'Ana', age: 30, observation: null, tipo: 'quatro' },
-      { id: 2, name: 'Bia', age: 41, observation: null, tipo: 'quatro' },
-    ],
+    data: [pacient(1, 'Ana'), pacient(2, 'Bia')],
     current_page: 1,
     last_page: 1,
     per_page: 20,
@@ -38,6 +129,7 @@ async function signIn(routes: Record<string, unknown>) {
         email: 'm@example.com',
         csrf_token: 'csrf',
       })
+    if (key === 'GET /api/v1/pacient-tipos') return respond(tipos)
     return respond(routes[key] ?? {})
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -46,14 +138,15 @@ async function signIn(routes: Record<string, unknown>) {
   return { wrapper, fetchMock }
 }
 
-it('shows the doctor dashboard with the tipo ranking and ordered pacients', async () => {
+it('shows the doctor dashboard with grouped rankings and evaluated pacients', async () => {
   const { wrapper } = await signIn({ 'GET /api/v1/dashboard': dashboard })
 
   const ranking = wrapper.get('[aria-label="Ranking por tipo"]').findAll('li')
+  expect(ranking).toHaveLength(8)
   expect(ranking[0].text()).toContain('1º')
-  expect(ranking[0].text()).toContain('Tipo Quatro')
+  expect(ranking[0].text()).toContain('1')
   const pacients = wrapper
-    .get('[aria-label="Pacientes por tipo"]')
+    .get('[aria-label="Pacientes por avaliação"]')
     .findAll('li')
   expect(pacients.map((item) => item.text())).toEqual([
     expect.stringContaining('Ana'),
@@ -62,14 +155,8 @@ it('shows the doctor dashboard with the tipo ranking and ordered pacients', asyn
   wrapper.unmount()
 })
 
-it('registers a pacient with its tipo and refreshes the list', async () => {
-  const created = {
-    id: 3,
-    name: 'Caio',
-    age: 8,
-    observation: null,
-    tipo: 'tres',
-  }
+it('registers a pacient with an initial evaluation and refreshes the list', async () => {
+  const created = pacient(3, 'Caio')
   const { wrapper, fetchMock } = await signIn({
     'GET /api/v1/dashboard': dashboard,
     'GET /api/v1/pacients': {
@@ -87,19 +174,27 @@ it('registers a pacient with its tipo and refreshes the list', async () => {
 
   await wrapper.get('#pacient-name').setValue('Caio')
   await wrapper.get('#pacient-age').setValue('8')
-  await wrapper.get('#pacient-tipo').setValue('tres')
-  await wrapper.get('form.panel-form').trigger('submit')
+  await wrapper.get('#pacient-tipo-tipo_a').setValue('3')
+  await wrapper.get('#pacient-tipo-tipo_b').setValue('nao')
+  await wrapper.get('#pacient-tipo-tipo_c').setValue('simples')
+  await wrapper.get('.pacient-manager-editor > .panel-form').trigger('submit')
   await flushPromises()
 
   const post = fetchMock.mock.calls.find(
     ([, init]) => init?.method === 'POST' && init.body,
   )
   const init = post?.[1] as RequestInit
-  expect(JSON.parse(String(init.body))).toEqual({
+  expect(JSON.parse(String(init.body))).toMatchObject({
     name: 'Caio',
     age: 8,
     observation: null,
-    tipo: 'tres',
+    avaliacao: {
+      tipos: [
+        { tipo: 'tipo_a', opcao: '3' },
+        { tipo: 'tipo_b', opcao: 'nao' },
+        { tipo: 'tipo_c', opcao: 'simples' },
+      ],
+    },
   })
   expect((init.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('csrf')
   wrapper.unmount()
@@ -109,14 +204,14 @@ it('loads another patient management page', async () => {
   const { wrapper, fetchMock } = await signIn({
     'GET /api/v1/dashboard': dashboard,
     'GET /api/v1/pacients': {
-      data: [{ id: 1, name: 'Ana', age: 30, observation: null, tipo: 'um' }],
+      data: [pacient(1, 'Ana')],
       current_page: 1,
       last_page: 2,
       per_page: 1,
       total: 2,
     },
     'GET /api/v1/pacients?page=2': {
-      data: [{ id: 2, name: 'Bia', age: 41, observation: null, tipo: 'dois' }],
+      data: [pacient(2, 'Bia')],
       current_page: 2,
       last_page: 2,
       per_page: 1,

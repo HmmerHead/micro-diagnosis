@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Modules\Doctor\Models\Doctor;
+use App\Modules\Pacient\Application\PacientTipoAvaliacaoService;
 use App\Modules\Pacient\Models\Pacient;
-use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -32,6 +32,7 @@ class PacientTest extends TestCase
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id', $firstPacient->id)
             ->assertJsonPath('data.0.name', 'Ana Souza')
+            ->assertJsonPath('data.0.tipo_avaliacao_atual', null)
             ->assertJsonPath('current_page', 1)
             ->assertJsonPath('per_page', 10)
             ->assertJsonPath('total', 2);
@@ -42,42 +43,43 @@ class PacientTest extends TestCase
             ->assertJsonPath('name', 'Ana Souza');
     }
 
-    public function test_a_pacient_can_be_created(): void
+    public function test_a_pacient_can_be_created_with_an_initial_avaliacao(): void
     {
         $other = Doctor::factory()->create();
+        $avaliacao = $this->avaliacaoPayload();
+
         $this->postJson('/api/v1/pacients', [
             'name' => 'Carla Mendes',
             'age' => 27,
-            'observation' => 'Primeiro atendimento.',
-            'tipo' => 'tres',
+            'observation' => 'Observação geral.',
             'doctor_id' => $other->id,
+            'avaliacao' => $avaliacao,
         ])
             ->assertCreated()
-            ->assertJsonPath('tipo', 'tres')
             ->assertJsonPath('name', 'Carla Mendes')
             ->assertJsonPath('age', 27)
-            ->assertJsonPath('observation', 'Primeiro atendimento.')
-            ->assertJsonMissingPath('pacient_tipo_id')
-            ->assertJsonMissingPath('pacient_tipo');
+            ->assertJsonPath('observation', 'Observação geral.')
+            ->assertJsonPath('tipo_avaliacao_atual.revisao_atual.revision', 1)
+            ->assertJsonPath('tipo_avaliacao_atual.revisao_atual.observation', 'Primeira avaliação.')
+            ->assertJsonPath('tipo_avaliacao_atual.revisao_atual.tipos.0.opcao.code', '1')
+            ->assertJsonMissingPath('doctor_id');
 
-        $this->assertDatabaseHas('pacients', [
-            'name' => 'Carla Mendes',
-            'age' => 27,
-            'observation' => 'Primeiro atendimento.',
-            'pacient_tipo_id' => PacientTipo::query()->where('value', 'tres')->firstOrFail()->id,
-            'doctor_id' => $this->doctor->id,
-        ]);
+        $pacient = Pacient::query()->where('name', 'Carla Mendes')->firstOrFail();
+
+        $this->assertSame($this->doctor->id, $pacient->doctor_id);
+        $this->assertDatabaseCount('pacient_tipo_avaliacoes', 1);
+        $this->assertDatabaseCount('pacient_tipo_revisoes', 1);
+        $this->assertDatabaseCount('pacient_tipo_revisao_opcoes', 3);
     }
 
-    public function test_pacient_tipo_is_stored_as_a_separate_entity(): void
+    public function test_type_schema_is_dynamic_and_relational(): void
     {
-        $tipo = PacientTipo::query()->where('value', 'um')->firstOrFail();
-        $pacient = Pacient::factory()->for($this->doctor)->forTipo('um')->create();
-
         $this->assertTrue(Schema::hasTable('pacient_tipos'));
+        $this->assertTrue(Schema::hasTable('pacient_tipo_opcoes'));
         $this->assertFalse(Schema::hasColumn('pacients', 'tipo'));
-        $this->assertTrue($pacient->pacientTipo->is($tipo));
-        $this->assertSame('um', $pacient->tipo);
+        $this->assertFalse(Schema::hasColumn('pacients', 'pacient_tipo_id'));
+        $this->assertDatabaseCount('pacient_tipos', 3);
+        $this->assertDatabaseCount('pacient_tipo_opcoes', 8);
     }
 
     public function test_pacient_creation_validates_required_and_bounded_fields(): void
@@ -85,13 +87,12 @@ class PacientTest extends TestCase
         $this->postJson('/api/v1/pacients', [
             'name' => '',
             'age' => 151,
-            'tipo' => 'cinco',
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'age', 'tipo']);
+            ->assertJsonValidationErrors(['name', 'age', 'avaliacao']);
     }
 
-    public function test_a_pacient_can_be_updated_partially(): void
+    public function test_a_pacient_can_be_updated_partially_without_creating_an_avaliacao(): void
     {
         $pacient = Pacient::factory()->for($this->doctor)->create([
             'name' => 'Ana Souza',
@@ -99,12 +100,22 @@ class PacientTest extends TestCase
             'observation' => null,
         ]);
 
-        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['age' => 35])
+        $this->patchJson("/api/v1/pacients/{$pacient->id}", [
+            'age' => 35,
+            'observation' => 'Observação geral atualizada.',
+        ])
             ->assertOk()
             ->assertJsonPath('name', 'Ana Souza')
-            ->assertJsonPath('age', 35);
+            ->assertJsonPath('age', 35)
+            ->assertJsonPath('observation', 'Observação geral atualizada.')
+            ->assertJsonPath('tipo_avaliacao_atual', null);
 
-        $this->assertDatabaseHas('pacients', ['id' => $pacient->id, 'age' => 35]);
+        $this->assertDatabaseHas('pacients', [
+            'id' => $pacient->id,
+            'age' => 35,
+            'observation' => 'Observação geral atualizada.',
+        ]);
+        $this->assertDatabaseCount('pacient_tipo_avaliacoes', 0);
     }
 
     public function test_a_pacient_can_be_deleted(): void
@@ -119,24 +130,7 @@ class PacientTest extends TestCase
 
     public function test_missing_pacients_return_not_found(): void
     {
-        $this->getJson('/api/v1/pacients/999')
-            ->assertNotFound();
-    }
-
-    public function test_a_pacient_tipo_can_be_updated(): void
-    {
-        $pacient = Pacient::factory()->for($this->doctor)->forTipo('um')->create();
-
-        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['tipo' => 'quatro'])
-            ->assertOk()
-            ->assertJsonPath('tipo', 'quatro');
-        $this->patchJson("/api/v1/pacients/{$pacient->id}", ['tipo' => 'seis'])
-            ->assertUnprocessable();
-
-        $this->assertDatabaseHas('pacients', [
-            'id' => $pacient->id,
-            'pacient_tipo_id' => PacientTipo::query()->where('value', 'quatro')->firstOrFail()->id,
-        ]);
+        $this->getJson('/api/v1/pacients/999')->assertNotFound();
     }
 
     public function test_doctors_only_access_their_own_pacients(): void
@@ -178,41 +172,56 @@ class PacientTest extends TestCase
             ->assertJsonValidationErrors(['page', 'per_page']);
     }
 
-    public function test_pacients_can_be_filtered_by_name_and_tipo(): void
+    public function test_pacients_can_be_filtered_by_name_and_current_avaliacao(): void
     {
-        Pacient::factory()->for($this->doctor)->forTipo('um')->create([
-            'name' => 'Ana Souza',
-        ]);
-        $matched = Pacient::factory()->for($this->doctor)->forTipo('dois')->create([
-            'name' => 'Ana Maria',
-        ]);
-        $alsoMatched = Pacient::factory()->for($this->doctor)->forTipo('quatro')->create([
-            'name' => 'Ana Lima',
-        ]);
-        Pacient::factory()->for($this->doctor)->forTipo('dois')->create([
-            'name' => 'Bruno Lima',
-        ]);
-        Pacient::factory()->for(Doctor::factory())->forTipo('dois')->create([
-            'name' => 'Ana Maria',
-        ]);
+        $excluded = Pacient::factory()->for($this->doctor)->create(['name' => 'Ana Souza']);
+        $matched = Pacient::factory()->for($this->doctor)->create(['name' => 'Ana Maria']);
+        $alsoMatched = Pacient::factory()->for($this->doctor)->create(['name' => 'Ana Lima']);
+        $otherName = Pacient::factory()->for($this->doctor)->create(['name' => 'Bruno Lima']);
+        $foreign = Pacient::factory()->for(Doctor::factory())->create(['name' => 'Ana Maria']);
 
-        $this->getJson('/api/v1/pacients?name=ana&tipo=dois')
-            ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $matched->id);
+        $service = app(PacientTipoAvaliacaoService::class);
+        $service->create($excluded, $this->doctor, $this->avaliacaoPayload('1'));
+        $service->create($matched, $this->doctor, $this->avaliacaoPayload('2'));
+        $service->create($alsoMatched, $this->doctor, $this->avaliacaoPayload('2'));
+        $service->create($otherName, $this->doctor, $this->avaliacaoPayload('2'));
+        $service->create($foreign, $foreign->doctor, $this->avaliacaoPayload('2'));
 
-        $this->getJson('/api/v1/pacients?name=ana&tipo[]=dois&tipo[]=quatro')
+        $this->getJson('/api/v1/pacients?name=ana&tipos[tipo_a][]=2')
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.*.id', [$matched->id, $alsoMatched->id])
-            ->assertJsonPath('total', 2)
-            ->assertJsonPath('per_page', 10);
+            ->assertJsonPath('total', 2);
     }
 
     public function test_filter_parameters_are_validated(): void
     {
-        $this->getJson('/api/v1/pacients?name='.str_repeat('a', 256).'&tipo=cinco')
+        $this->getJson('/api/v1/pacients?name='.str_repeat('a', 256))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['name', 'tipo.0']);
+            ->assertJsonValidationErrors(['name']);
+
+        $this->getJson('/api/v1/pacients?tipos[inexistente][]=1')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tipos.inexistente']);
+    }
+
+    /**
+     * @return array{
+     *     evaluated_at: string,
+     *     observation: string,
+     *     tipos: list<array{tipo: string, opcao: string}>
+     * }
+     */
+    private function avaliacaoPayload(string $tipoA = '1'): array
+    {
+        return [
+            'evaluated_at' => '2026-01-10',
+            'observation' => 'Primeira avaliação.',
+            'tipos' => [
+                ['tipo' => 'tipo_a', 'opcao' => $tipoA],
+                ['tipo' => 'tipo_b', 'opcao' => 'sim'],
+                ['tipo' => 'tipo_c', 'opcao' => 'basico'],
+            ],
+        ];
     }
 }

@@ -5,12 +5,7 @@ import DonutChart from './DonutChart.vue'
 
 const props = defineProps<{ ranking: TipoRank[] }>()
 
-const colors: Record<string, string> = {
-  um: '#2563eb',
-  dois: '#0f9f8f',
-  tres: '#d97706',
-  quatro: '#b91c72',
-}
+const colors = ['#2563eb', '#0f9f8f', '#d97706', '#b91c72', '#7c3aed']
 </script>
 
 <template>
@@ -19,14 +14,19 @@ const colors: Record<string, string> = {
     title="Distribuição por tipo"
     description="Participação de cada tipo no total de pacientes."
   >
-    <DonutChart
-      :segments="props.ranking.map((item) => ({
-        label: `Tipo ${item.label}`,
-        value: item.total,
-        color: colors[item.tipo],
-      }))"
-      center-label="pacientes"
-      aria-label="Distribuição de pacientes por tipo"
-    />
+    <div class="dashboard-type-distributions">
+      <section v-for="tipo in props.ranking" :key="tipo.tipo">
+        <h3>{{ tipo.label }}</h3>
+        <DonutChart
+          :segments="tipo.opcoes.map((item, index) => ({
+            label: item.label,
+            value: item.total,
+            color: colors[index % colors.length],
+          }))"
+          center-label="pacientes"
+          :aria-label="`Distribuição de pacientes por ${tipo.label}`"
+        />
+      </section>
+    </div>
   </DashboardSection>
 </template>

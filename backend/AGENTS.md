@@ -53,7 +53,9 @@ no ambiente da aplicação; os testes de backend usam SQLite em memória.
 Na raiz do repositório, `make dev` fornece backend, frontend e PostgreSQL. O
 código PHP fica montado no container e é lido sem rebuild. Execute
 `make backend-rebuild` ao alterar dependências, Dockerfile ou configuração, e
-`make backend-check` antes de concluir. Os comandos abaixo também podem ser
+`make backend-check` antes de concluir. Para uma alteração que também afeta o
+frontend, use `make check`; `make dev-status` confirma o estado do stack e
+`make db-seed` reexecuta os seeders idempotentes. Os comandos abaixo também podem ser
 executados localmente a partir deste diretório:
 
 ```sh

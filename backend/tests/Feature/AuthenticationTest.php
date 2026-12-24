@@ -68,7 +68,18 @@ class AuthenticationTest extends TestCase
         $this->actingAs($user);
         $this->getJson('/api/v1/pacients')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonMissingPath('data.0.doctor_id');
-        $this->postJson('/api/v1/pacients', ['name' => 'Maria', 'age' => 30, 'tipo' => 'dois'])->assertCreated();
+        $this->postJson('/api/v1/pacients', [
+            'name' => 'Maria',
+            'age' => 30,
+            'avaliacao' => [
+                'evaluated_at' => '2026-01-10',
+                'tipos' => [
+                    ['tipo' => 'tipo_a', 'opcao' => '1'],
+                    ['tipo' => 'tipo_b', 'opcao' => 'sim'],
+                    ['tipo' => 'tipo_c', 'opcao' => 'basico'],
+                ],
+            ],
+        ])->assertCreated();
         $this->patchJson("/api/v1/pacients/{$pacient->id}", ['age' => 40])->assertOk();
         $this->deleteJson("/api/v1/pacients/{$pacient->id}")->assertNoContent();
         $this->assertDatabaseMissing('pacients', ['id' => $pacient->id]);

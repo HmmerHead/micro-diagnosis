@@ -2,18 +2,17 @@
 
 namespace App\Modules\Pacient\Http;
 
-use App\Models\User;
-use App\Modules\Doctor\Models\Doctor;
+use App\Modules\Pacient\Application\AuthenticatedDoctor;
+use App\Modules\Pacient\Application\PacientCreator;
+use App\Modules\Pacient\Application\PacientPresenter;
 use App\Modules\Pacient\Http\Requests\ListPacientsRequest;
 use App\Modules\Pacient\Http\Requests\StorePacientRequest;
 use App\Modules\Pacient\Http\Requests\UpdatePacientRequest;
 use App\Modules\Pacient\Models\Pacient;
-use App\Modules\Pacient\Models\PacientTipo;
 use App\Modules\Pagination\Contracts\PaginatesResults;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Group;
 use Dedoc\Scramble\Attributes\Response as ScrambleResponse;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,32 +20,64 @@ use Illuminate\Http\Response;
 #[Group(name: 'Pacients', description: 'Operações de cadastro e consulta dos pacientes do médico autenticado.')]
 class PacientController
 {
-    public function __construct(private readonly PaginatesResults $paginator) {}
+    public function __construct(
+        private readonly PaginatesResults $paginator,
+        private readonly PacientCreator $pacientCreator,
+        private readonly PacientPresenter $pacientPresenter,
+        private readonly AuthenticatedDoctor $authenticatedDoctor,
+    ) {}
 
     #[Endpoint(operationId: 'pacients.list', title: 'Listar pacientes')]
     public function index(ListPacientsRequest $request): JsonResponse
     {
         $query = $request->filters()->apply(
-            $this->doctorPacients($request)->getQuery(),
+            $this->authenticatedDoctor->pacients($request)
+                ->with('latestTipoAvaliacao.latestRevisao.opcoes')
+                ->getQuery(),
         )->orderBy('id');
 
-        return response()->json(
-            $this->paginator->paginateQuery(
-                $query,
-                $request->pagination(defaultPerPage: 10),
-            ),
+        $page = $this->paginator->paginateQuery(
+            $query,
+            $request->pagination(defaultPerPage: 10),
         );
+        $response = [
+            'data' => array_map(
+                fn (Pacient $pacient): array => $this->pacientPresenter->present($pacient),
+                $page->items(),
+            ),
+            'current_page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+            'per_page' => $page->perPage(),
+            'total' => $page->total(),
+            'next_page_url' => $page->nextPageUrl(),
+            'prev_page_url' => $page->previousPageUrl(),
+        ];
+
+        return response()->json($response);
     }
 
     #[Endpoint(operationId: 'pacients.create', title: 'Cadastrar paciente')]
     #[ScrambleResponse(status: 422, description: 'Dados inválidos ou incompletos.')]
     public function store(StorePacientRequest $request): JsonResponse
     {
-        $pacient = $this->doctorPacients($request)->create(
-            $this->pacientAttributes($request->validated()),
+        /** @var array{
+         *     name: string,
+         *     age: int,
+         *     observation?: string|null,
+         *     avaliacao: array{
+         *         evaluated_at: string,
+         *         observation?: string|null,
+         *         tipos: list<array{tipo: string, opcao: string}>
+         *     }
+         * } $attributes
+         */
+        $attributes = $request->validated();
+        $pacient = $this->pacientCreator->create(
+            $this->authenticatedDoctor->from($request),
+            $attributes,
         );
 
-        return response()->json($pacient->refresh(), Response::HTTP_CREATED);
+        return response()->json($this->pacientPresenter->present($pacient), Response::HTTP_CREATED);
     }
 
     #[Endpoint(operationId: 'pacients.show', title: 'Consultar paciente')]
@@ -55,7 +86,11 @@ class PacientController
     {
         $this->ensureOwnership($request, $pacient);
 
-        return response()->json($pacient);
+        return response()->json(
+            $this->pacientPresenter->present(
+                $pacient->load('latestTipoAvaliacao.latestRevisao.opcoes'),
+            ),
+        );
     }
 
     #[Endpoint(operationId: 'pacients.update', title: 'Atualizar paciente')]
@@ -64,9 +99,13 @@ class PacientController
     public function update(UpdatePacientRequest $request, Pacient $pacient): JsonResponse
     {
         $this->ensureOwnership($request, $pacient);
-        $pacient->update($this->pacientAttributes($request->validated()));
+        $pacient->update($request->validated());
 
-        return response()->json($pacient->refresh());
+        return response()->json(
+            $this->pacientPresenter->present(
+                $pacient->load('latestTipoAvaliacao.latestRevisao.opcoes'),
+            ),
+        );
     }
 
     #[Endpoint(operationId: 'pacients.delete', title: 'Excluir paciente')]
@@ -80,39 +119,11 @@ class PacientController
         return response()->noContent();
     }
 
-    /** @return HasMany<Pacient, Doctor> */
-    private function doctorPacients(Request $request): HasMany
-    {
-        /** @var User $user */
-        $user = $request->user();
-
-        return $user->doctor()->firstOrFail()->pacients();
-    }
-
-    /**
-     * @param  array<string, mixed>  $attributes
-     * @return array<string, mixed>
-     */
-    private function pacientAttributes(array $attributes): array
-    {
-        if (! array_key_exists('tipo', $attributes)) {
-            return $attributes;
-        }
-
-        /** @var string $tipo */
-        $tipo = $attributes['tipo'];
-        unset($attributes['tipo']);
-
-        $attributes['pacient_tipo_id'] = PacientTipo::query()
-            ->where('value', $tipo)
-            ->firstOrFail()
-            ->getKey();
-
-        return $attributes;
-    }
-
     private function ensureOwnership(Request $request, Pacient $pacient): void
     {
-        abort_unless($this->doctorPacients($request)->whereKey($pacient->getKey())->exists(), Response::HTTP_NOT_FOUND);
+        abort_unless(
+            $this->authenticatedDoctor->pacients($request)->whereKey($pacient->getKey())->exists(),
+            Response::HTTP_NOT_FOUND,
+        );
     }
 }

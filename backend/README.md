@@ -16,10 +16,11 @@ dentro de `app/Modules`.
 
 Em `local` e `testing`, `DatabaseSeeder` cria a conta
 `medico@example.com` antes de executar o seeder de pacientes. O médico recebe
-50 registros de demonstração vinculados pelo `doctor_id`, cobrindo todos os
-valores de `PacientTipo`. A execução repetida atualiza os mesmos nomes de
-exemplo, sem duplicá-los; pacientes reais vinculados ao médico não são
-removidos. Os seeders de demonstração não executam em `production`.
+50 registros de demonstração vinculados pelo `doctor_id`, três categorias de
+tipo, oito opções e uma avaliação inicial por paciente. A execução repetida
+atualiza os mesmos nomes de exemplo, sem duplicá-los; pacientes reais
+vinculados ao médico não são removidos. Os seeders de demonstração não
+executam em `production`.
 
 ## Requisitos
 
@@ -54,6 +55,15 @@ Para validar o backend sem instalar PHP ou Composer no host:
 make backend-check
 ```
 
+Para verificar o estado dos serviços, executar os seeders locais ou validar
+backend e frontend em conjunto:
+
+```sh
+make dev-status
+make db-seed
+make check
+```
+
 Para executar sem Compose, instale as dependências e configure o banco diretamente:
 
 ```sh
@@ -78,14 +88,17 @@ alcançável pelo host. Não reutilize em produção a senha do arquivo de exemp
 | `GET` | `/api/v1/pacients/{id}` | Consulta paciente |
 | `PUT`/`PATCH` | `/api/v1/pacients/{id}` | Atualiza paciente |
 | `DELETE` | `/api/v1/pacients/{id}` | Remove paciente |
-| `GET` | `/api/v1/dashboard` | Resumo e ranking por tipo |
+| `GET` | `/api/v1/pacient-tipos` | Configuração dinâmica de tipos/opções |
+| `GET`/`POST` | `/api/v1/patients/{id}/tipo-avaliacoes` | Lista ou cria avaliações |
+| `POST` | `/api/v1/patients/{id}/tipo-avaliacoes/{avaliacao}/correcoes` | Corrige uma avaliação |
+| `GET` | `/api/v1/dashboard` | Resumo das combinações vigentes |
 
 Os endpoints de pacientes exigem sessão de conta médica ativa e cada médico
 acessa somente os próprios pacientes (o cadastro os vincula ao médico logado).
 `GET /api/v1/dashboard` retorna o total, o ranking dos tipos e uma lista
-paginada de pacientes ordenados por tipo. As listagens de pacientes aceitam
-`page` e `per_page`, com valores padrão 1 e 20, respectivamente, e máximo de
-100 itens por página. O login e o logout utilizam
+paginada de pacientes, agrupando opções pela categoria vigente. As listagens
+de pacientes aceitam `page` e `per_page`, com valores padrão 1 e 20,
+respectivamente, e máximo de 100 itens por página. O login e o logout utilizam
 token CSRF e cookie na mesma origem. Consulte o README da raiz para
 configuração, gestão de contas e cuidados de implantação.
 

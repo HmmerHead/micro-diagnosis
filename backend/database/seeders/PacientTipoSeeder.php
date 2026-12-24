@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Modules\Pacient\Models\PacientTipo;
+use App\Modules\Pacient\Models\PacientTipoOpcao;
 use Illuminate\Database\Seeder;
 
 class PacientTipoSeeder extends Seeder
@@ -10,26 +11,71 @@ class PacientTipoSeeder extends Seeder
     public function run(): void
     {
         foreach ($this->tipos() as $tipo) {
-            PacientTipo::query()->updateOrCreate(
-                ['value' => $tipo['value']],
+            $pacientTipo = PacientTipo::query()->updateOrCreate(
+                ['code' => $tipo['code']],
                 [
                     'label' => $tipo['label'],
-                    'weight' => $tipo['weight'],
+                    'position' => $tipo['position'],
+                    'is_active' => true,
                 ],
             );
+
+            foreach ($tipo['opcoes'] as $position => $opcao) {
+                PacientTipoOpcao::query()->updateOrCreate(
+                    [
+                        'pacient_tipo_id' => $pacientTipo->id,
+                        'code' => $opcao['code'],
+                    ],
+                    [
+                        'label' => $opcao['label'],
+                        'position' => $position + 1,
+                        'is_active' => true,
+                    ],
+                );
+            }
         }
     }
 
     /**
-     * @return list<array{value: string, label: string, weight: int}>
+     * @return list<array{
+     *     code: string,
+     *     label: string,
+     *     position: int,
+     *     opcoes: list<array{code: string, label: string}>
+     * }>
      */
     private function tipos(): array
     {
         return [
-            ['value' => 'um', 'label' => 'Um', 'weight' => 1],
-            ['value' => 'dois', 'label' => 'Dois', 'weight' => 2],
-            ['value' => 'tres', 'label' => 'Três', 'weight' => 3],
-            ['value' => 'quatro', 'label' => 'Quatro', 'weight' => 4],
+            [
+                'code' => 'tipo_a',
+                'label' => 'Tipo A',
+                'position' => 1,
+                'opcoes' => [
+                    ['code' => '1', 'label' => '1'],
+                    ['code' => '2', 'label' => '2'],
+                    ['code' => '3', 'label' => '3'],
+                ],
+            ],
+            [
+                'code' => 'tipo_b',
+                'label' => 'Tipo B',
+                'position' => 2,
+                'opcoes' => [
+                    ['code' => 'sim', 'label' => 'Sim'],
+                    ['code' => 'nao', 'label' => 'Não'],
+                ],
+            ],
+            [
+                'code' => 'tipo_c',
+                'label' => 'Tipo C',
+                'position' => 3,
+                'opcoes' => [
+                    ['code' => 'basico', 'label' => 'Básico'],
+                    ['code' => 'simples', 'label' => 'Simples'],
+                    ['code' => 'intermediario', 'label' => 'Intermediário'],
+                ],
+            ],
         ];
     }
 }

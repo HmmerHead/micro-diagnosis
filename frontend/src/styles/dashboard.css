@@ -60,6 +60,28 @@
   list-style: none;
 }
 
+.dashboard-ranking-group + .dashboard-ranking-group {
+  padding-top: var(--space-large);
+  margin-top: var(--space-large);
+  border-top: 1px solid var(--dashboard-item-divider);
+}
+
+.dashboard-ranking-group h3,
+.dashboard-type-distributions h3 {
+  margin: 0 0 var(--space-small);
+  font-size: var(--font-size-base);
+}
+
+.dashboard-type-distributions {
+  display: grid;
+  gap: var(--space-large);
+}
+
+.dashboard-type-distributions > section + section {
+  padding-top: var(--space-large);
+  border-top: 1px solid var(--dashboard-item-divider);
+}
+
 .dashboard-ranking-list li {
   display: grid;
   grid-template-columns: 2.5rem 1fr auto;

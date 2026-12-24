@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** @property string $value
+/**
+ * @property string $code
  * @property string $label
- * @property int $weight
+ * @property int $position
+ * @property bool $is_active
  */
-#[Fillable(['value', 'label', 'weight'])]
+#[Fillable(['code', 'label', 'position', 'is_active'])]
 class PacientTipo extends Model
 {
     /** Nome da tabela usada pela entidade PacientTipo. */
@@ -21,16 +23,19 @@ class PacientTipo extends Model
     /** @use HasFactory<PacientTipoFactory> */
     use HasFactory;
 
-    /** @return HasMany<Pacient, $this> */
-    public function pacients(): HasMany
+    /** @return HasMany<PacientTipoOpcao, $this> */
+    public function opcoes(): HasMany
     {
-        return $this->hasMany(Pacient::class);
+        return $this->hasMany(PacientTipoOpcao::class);
     }
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['weight' => 'integer'];
+        return [
+            'position' => 'integer',
+            'is_active' => 'boolean',
+        ];
     }
 
     protected static function newFactory(): PacientTipoFactory

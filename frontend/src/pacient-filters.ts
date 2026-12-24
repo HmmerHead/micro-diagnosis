@@ -1,4 +1,4 @@
-import { TIPOS, type PacientTipo } from './api'
+import type { PacientTipo } from './api'
 import type {
   ListFilterField,
   ListQueryFilterValue,
@@ -6,25 +6,31 @@ import type {
 
 export type PacientListFilters = Record<string, ListQueryFilterValue> & {
   name: string
-  tipo: PacientTipo[]
 }
 
-export const PACIENT_FILTER_FIELDS: ListFilterField[] = [
-  {
-    key: 'name',
-    label: 'Nome',
-    kind: 'text',
-    placeholder: 'Buscar pelo nome',
-    maxLength: 255,
-  },
-  {
-    key: 'tipo',
-    label: 'Tipos',
-    kind: 'multi-select',
-    options: TIPOS.map((item) => ({ value: item.value, label: item.label })),
-  },
-]
+export function pacientFilterFields(
+  tipos: Pick<PacientTipo, 'code' | 'label' | 'opcoes'>[],
+): ListFilterField[] {
+  return [
+    {
+      key: 'name',
+      label: 'Nome',
+      kind: 'text',
+      placeholder: 'Buscar pelo nome',
+      maxLength: 255,
+    },
+    ...tipos.map((tipo) => ({
+      key: `tipos[${tipo.code}]`,
+      label: tipo.label,
+      kind: 'multi-select' as const,
+      options: tipo.opcoes.map((opcao) => ({
+        value: opcao.code,
+        label: opcao.label,
+      })),
+    })),
+  ]
+}
 
 export function emptyPacientFilters(): PacientListFilters {
-  return { name: '', tipo: [] }
+  return { name: '' }
 }

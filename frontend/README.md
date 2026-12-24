@@ -70,9 +70,9 @@ docs/
 - `src/components/LoginForm.vue`: interface visual de login;
 - `src/components/ThemeSelector.vue`: seletor de tema claro/escuro;
 - `src/components/DashboardPanel.vue`: orquestra os estados e os cartões do dashboard;
-- `src/components/DashboardTypeDistribution.vue`: distribuição por tipo;
-- `src/components/DashboardRanking.vue`: ranking por tipo;
-- `src/components/DashboardPacientList.vue`: lista ordenada de pacientes;
+- `src/components/DashboardTypeDistribution.vue`: distribuições por categoria de tipo;
+- `src/components/DashboardRanking.vue`: ranking agrupado de opções;
+- `src/components/DashboardPacientList.vue`: lista com a combinação vigente;
 - `src/components/PaginationControls.vue`: navegação entre páginas;
 - `src/components/PaginationFeedback.vue`: carregamento, falhas e repetição de paginação;
 - `src/components/DonutChart.vue`: gráfico circular genérico com legenda acessível;
@@ -89,6 +89,11 @@ listagem.
 As listagens paginadas mantêm a página atual visível enquanto buscam outra.
 Falhas de paginação exibem um aviso acessível com ação para repetir a mesma
 página, sem limpar os dados já carregados.
+
+O cadastro busca tipos e opções da API e monta as combinações dinamicamente.
+A observação geral do paciente é separada da observação de cada avaliação. A
+interface também permite registrar novas avaliações, corrigir uma avaliação
+com motivo e consultar sua linha do tempo sem duplicar eventos clínicos.
 
 `DashboardSection` fornece a estrutura reutilizável de um cartão. `DonutChart`
 aceita uma lista de segmentos com rótulo, valor e cor, normaliza valores

@@ -18,9 +18,10 @@ class PacientTipoFactory extends Factory
     public function definition(): array
     {
         return [
-            'value' => fake()->unique()->bothify('tipo-????'),
+            'code' => fake()->unique()->bothify('tipo-????'),
             'label' => fake()->words(2, true),
-            'weight' => fake()->unique()->numberBetween(10, 65535),
+            'position' => fake()->unique()->numberBetween(10, 65535),
+            'is_active' => true,
         ];
     }
 }

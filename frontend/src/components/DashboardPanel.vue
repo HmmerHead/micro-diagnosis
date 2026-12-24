@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import '../styles/dashboard.tokens.css'
 import '../styles/dashboard.css'
 import { apiRequest, type DashboardData } from '../api'
@@ -8,7 +8,7 @@ import DashboardRanking from './DashboardRanking.vue'
 import DashboardTypeDistribution from './DashboardTypeDistribution.vue'
 import PaginationFeedback from './PaginationFeedback.vue'
 import { useListQuery } from '../composables/useListQuery'
-import { emptyPacientFilters } from '../pacient-filters'
+import { emptyPacientFilters, pacientFilterFields } from '../pacient-filters'
 
 const data = ref<DashboardData | null>(null)
 const busy = ref(true)
@@ -22,6 +22,18 @@ const {
   clearFilters,
   buildPath,
 } = useListQuery(emptyPacientFilters())
+const filterFields = computed(() =>
+  pacientFilterFields(
+    (data.value?.ranking_por_tipo ?? []).map((tipo) => ({
+      code: tipo.tipo,
+      label: tipo.label,
+      opcoes: tipo.opcoes.map((opcao) => ({
+        code: opcao.opcao,
+        label: opcao.label,
+      })),
+    })),
+  ),
+)
 
 async function loadPage(page = 1) {
   setRequestedPage(page)
@@ -84,6 +96,7 @@ onMounted(() => loadPage(1))
         :pagination="data.pacientes"
         :total="data.total"
         :filters="filters"
+        :filter-fields="filterFields"
         :busy="busy"
         @update:filters="setFilters"
         @apply-filters="applyListingFilters"

@@ -2,9 +2,7 @@
 
 namespace App\Modules\Pacient\Http\Requests;
 
-use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class StorePacientRequest extends FormRequest
 {
@@ -19,7 +17,8 @@ class StorePacientRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'age' => ['required', 'integer', 'min:0', 'max:150'],
             'observation' => ['nullable', 'string'],
-            'tipo' => ['required', 'string', Rule::exists(PacientTipo::class, 'value')],
+            'avaliacao' => ['required', 'array'],
+            ...PacientTipoAvaliacaoRules::rules('avaliacao'),
         ];
     }
 }

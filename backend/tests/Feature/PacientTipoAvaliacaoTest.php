@@ -1,0 +1,207 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Modules\Doctor\Models\Doctor;
+use App\Modules\Pacient\Models\Pacient;
+use App\Modules\Pacient\Models\PacientTipoOpcao;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PacientTipoAvaliacaoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Doctor $doctor;
+
+    private Pacient $pacient;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->doctor = Doctor::factory()->create();
+        $this->pacient = Pacient::factory()->for($this->doctor)->create([
+            'observation' => 'Observação geral.',
+        ]);
+        $this->actingAs($this->doctor->user);
+    }
+
+    public function test_active_type_configuration_can_be_listed(): void
+    {
+        $this->getJson('/api/v1/pacient-tipos')
+            ->assertOk()
+            ->assertJsonCount(3)
+            ->assertJsonPath('0.code', 'tipo_a')
+            ->assertJsonCount(3, '0.opcoes')
+            ->assertJsonPath('1.code', 'tipo_b')
+            ->assertJsonCount(2, '1.opcoes')
+            ->assertJsonPath('2.code', 'tipo_c')
+            ->assertJsonCount(3, '2.opcoes');
+    }
+
+    public function test_a_new_avaliacao_stores_a_complete_combination(): void
+    {
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            $this->avaliacaoPayload(),
+        )
+            ->assertCreated()
+            ->assertJsonPath('revisao_atual.revision', 1)
+            ->assertJsonPath('revisao_atual.is_correction', false)
+            ->assertJsonPath('revisao_atual.observation', 'Primeira avaliação.')
+            ->assertJsonCount(3, 'revisao_atual.tipos');
+
+        $this->assertDatabaseCount('pacient_tipo_avaliacoes', 1);
+        $this->assertDatabaseCount('pacient_tipo_revisoes', 1);
+        $this->assertDatabaseCount('pacient_tipo_revisao_opcoes', 3);
+    }
+
+    public function test_a_new_visit_creates_another_avaliacao(): void
+    {
+        $this->createAvaliacao();
+
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            $this->avaliacaoPayload('2', '2026-02-10', 'Segunda avaliação.'),
+        )
+            ->assertCreated()
+            ->assertJsonPath('revisao_atual.revision', 1);
+
+        $this->assertDatabaseCount('pacient_tipo_avaliacoes', 2);
+        $this->assertDatabaseCount('pacient_tipo_revisoes', 2);
+    }
+
+    public function test_a_correction_replaces_the_visible_revision_without_creating_an_evolution(): void
+    {
+        $avaliacaoId = $this->createAvaliacao();
+
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
+            [
+                ...$this->avaliacaoPayload('2', observation: 'Observação corrigida.'),
+                'correction_reason' => 'A opção e a observação estavam incorretas.',
+            ],
+        )
+            ->assertOk()
+            ->assertJsonPath('revisao_atual.revision', 2)
+            ->assertJsonPath('revisao_atual.is_correction', true)
+            ->assertJsonPath('revisao_atual.observation', 'Observação corrigida.')
+            ->assertJsonPath('revisao_atual.tipos.0.opcao.code', '2')
+            ->assertJsonCount(2, 'revisoes')
+            ->assertJsonPath('revisoes.1.tipos.0.opcao.code', '1');
+
+        $this->getJson("/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes")
+            ->assertOk()
+            ->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.revisao_atual.revision', 2);
+
+        $this->assertDatabaseCount('pacient_tipo_avaliacoes', 1);
+        $this->assertDatabaseCount('pacient_tipo_revisoes', 2);
+        $this->assertDatabaseCount('pacient_tipo_revisao_opcoes', 6);
+        $this->assertDatabaseHas('pacients', [
+            'id' => $this->pacient->id,
+            'observation' => 'Observação geral.',
+        ]);
+    }
+
+    public function test_correction_requires_a_reason_and_an_actual_change(): void
+    {
+        $avaliacaoId = $this->createAvaliacao();
+
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
+            $this->avaliacaoPayload(),
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['correction_reason']);
+
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
+            [
+                ...$this->avaliacaoPayload(),
+                'correction_reason' => 'Sem alteração real.',
+            ],
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tipos']);
+    }
+
+    public function test_every_active_type_and_matching_option_is_required(): void
+    {
+        $payload = $this->avaliacaoPayload();
+        array_pop($payload['tipos']);
+
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            $payload,
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tipos']);
+
+        $payload = $this->avaliacaoPayload();
+        $payload['tipos'][0]['opcao'] = 'sim';
+
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            $payload,
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tipos.0.opcao']);
+    }
+
+    public function test_revision_snapshots_labels_and_doctor_ownership(): void
+    {
+        $avaliacaoId = $this->createAvaliacao();
+        $opcao = PacientTipoOpcao::query()->where('code', '1')->firstOrFail();
+        $opcao->update(['label' => 'Opção 1 renomeada']);
+
+        $this->getJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}",
+        )
+            ->assertOk()
+            ->assertJsonPath('revisao_atual.tipos.0.opcao.label', '1');
+
+        $foreign = Pacient::factory()->for(Doctor::factory())->create();
+
+        $this->getJson("/api/v1/patients/{$foreign->id}/tipo-avaliacoes")
+            ->assertNotFound();
+        $this->postJson(
+            "/api/v1/patients/{$foreign->id}/tipo-avaliacoes",
+            $this->avaliacaoPayload(),
+        )
+            ->assertNotFound();
+    }
+
+    private function createAvaliacao(): int
+    {
+        $response = $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            $this->avaliacaoPayload(),
+        )->assertCreated();
+
+        return (int) $response->json('id');
+    }
+
+    /**
+     * @return array{
+     *     evaluated_at: string,
+     *     observation: string,
+     *     tipos: list<array{tipo: string, opcao: string}>
+     * }
+     */
+    private function avaliacaoPayload(
+        string $tipoA = '1',
+        string $evaluatedAt = '2026-01-10',
+        string $observation = 'Primeira avaliação.',
+    ): array {
+        return [
+            'evaluated_at' => $evaluatedAt,
+            'observation' => $observation,
+            'tipos' => [
+                ['tipo' => 'tipo_a', 'opcao' => $tipoA],
+                ['tipo' => 'tipo_b', 'opcao' => 'sim'],
+                ['tipo' => 'tipo_c', 'opcao' => 'basico'],
+            ],
+        ];
+    }
+}

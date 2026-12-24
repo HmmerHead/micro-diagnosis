@@ -1,18 +1,61 @@
-export type PacientTipo = 'um' | 'dois' | 'tres' | 'quatro'
+interface PacientTipoOpcao {
+  code: string
+  label: string
+}
+
+export interface PacientTipo {
+  code: string
+  label: string
+  opcoes: PacientTipoOpcao[]
+}
+
+interface PacientTipoSelection {
+  tipo: PacientTipoOpcao
+  opcao: PacientTipoOpcao
+}
+
+export interface PacientTipoAvaliacaoRevision {
+  id: number
+  revision: number
+  evaluated_at: string
+  observation: string | null
+  correction_reason: string | null
+  is_correction: boolean
+  created_at: string | null
+  tipos: PacientTipoSelection[]
+}
+
+export interface PacientTipoAvaliacao {
+  id: number
+  created_at: string | null
+  revisao_atual: PacientTipoAvaliacaoRevision | null
+  revisoes?: PacientTipoAvaliacaoRevision[]
+}
+
+export interface PacientTipoAvaliacaoInput {
+  evaluated_at: string
+  observation: string | null
+  tipos: { tipo: string; opcao: string }[]
+}
 
 export interface Pacient {
   id: number
   name: string
   age: number
   observation: string | null
-  tipo: PacientTipo
+  tipo_avaliacao_atual: PacientTipoAvaliacao | null
+  created_at?: string | null
+  updated_at?: string | null
 }
 
 export interface PacientInput {
   name: string
   age: number
   observation: string | null
-  tipo: PacientTipo
+}
+
+export interface CreatePacientInput extends PacientInput {
+  avaliacao: PacientTipoAvaliacaoInput
 }
 
 export interface Paginated<T> {
@@ -21,30 +64,27 @@ export interface Paginated<T> {
   last_page: number
   per_page: number
   total: number
+  next_page_url?: string | null
+  prev_page_url?: string | null
 }
 
-export interface TipoRank {
-  tipo: PacientTipo
+interface TipoOpcaoRank {
+  opcao: string
   label: string
   total: number
   posicao: number
+}
+
+export interface TipoRank {
+  tipo: string
+  label: string
+  opcoes: TipoOpcaoRank[]
 }
 
 export interface DashboardData {
   total: number
   ranking_por_tipo: TipoRank[]
   pacientes: Paginated<Pacient>
-}
-
-export const TIPOS: { value: PacientTipo; label: string }[] = [
-  { value: 'um', label: 'Um' },
-  { value: 'dois', label: 'Dois' },
-  { value: 'tres', label: 'Três' },
-  { value: 'quatro', label: 'Quatro' },
-]
-
-export function tipoLabel(tipo: PacientTipo): string {
-  return TIPOS.find((item) => item.value === tipo)?.label ?? tipo
 }
 
 interface RequestOptions {

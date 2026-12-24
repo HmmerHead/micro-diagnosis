@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Pacient\Application\PacientTipoAvaliacaoService;
 use App\Modules\Pacient\Models\Pacient;
 use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Database\Seeder;
@@ -21,17 +22,15 @@ class PacientSeeder extends Seeder
             ->firstOrFail()
             ->doctor()
             ->firstOrFail();
-        $tipoIds = PacientTipo::query()
-            ->orderBy('weight')
-            ->pluck('id')
-            ->all();
-        $tipos = collect($tipoIds)
-            ->concat(fake()->randomElements($tipoIds, 46, true))
-            ->shuffle()
-            ->values();
+        $avaliacaoService = app(PacientTipoAvaliacaoService::class);
+        $tipos = PacientTipo::query()
+            ->where('is_active', true)
+            ->with(['opcoes' => fn ($query) => $query->where('is_active', true)])
+            ->orderBy('position')
+            ->get();
 
-        foreach ($this->names() as $index => $name) {
-            Pacient::query()->updateOrCreate(
+        foreach ($this->names() as $name) {
+            $pacient = Pacient::query()->updateOrCreate(
                 [
                     'doctor_id' => $doctor->id,
                     'name' => $name,
@@ -39,9 +38,24 @@ class PacientSeeder extends Seeder
                 [
                     'age' => fake()->numberBetween(18, 90),
                     'observation' => fake()->optional(0.65)->sentence(),
-                    'pacient_tipo_id' => $tipos[$index],
                 ],
             );
+
+            if ($pacient->tipoAvaliacoes()->exists()) {
+                continue;
+            }
+
+            $avaliacaoService->create($pacient, $doctor, [
+                'evaluated_at' => now()->subDays(fake()->numberBetween(0, 365))->toDateString(),
+                'observation' => fake()->optional(0.5)->sentence(),
+                'tipos' => $tipos
+                    ->map(fn (PacientTipo $tipo): array => [
+                        'tipo' => $tipo->code,
+                        'opcao' => fake()->randomElement($tipo->opcoes->pluck('code')->all()),
+                    ])
+                    ->values()
+                    ->all(),
+            ]);
         }
     }
 

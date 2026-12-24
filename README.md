@@ -134,17 +134,21 @@ Os atalhos principais são:
 | Comando | Resultado |
 | --- | --- |
 | `make dev` | Inicia/recria o ambiente com hot reload |
+| `make dev-status` | Mostra o estado dos serviços locais |
 | `make dev-logs` | Acompanha os logs da aplicação |
 | `make dev-stop` | Para o ambiente sem remover os volumes |
+| `make db-seed` | Executa novamente os seeders locais idempotentes |
 | `make frontend-rebuild` | Recompila o frontend e publica o build pelo Nginx |
 | `make backend-rebuild` | Recompila somente o backend |
 | `make nginx-rebuild` | Recompila e recria o Nginx |
 | `make app-rebuild` | Recompila backend e frontend/Nginx |
 | `make frontend-check` | Executa validação e testes do frontend |
 | `make backend-check` | Executa validação e testes do backend |
+| `make check` | Executa as validações completas de backend e frontend |
 
-Os comandos de rebuild publicam a versão compilada, sem hot reload. Para voltar
-ao desenvolvimento automático depois de uma validação, execute `make dev`.
+Os comandos de rebuild publicam a versão compilada, sem hot reload, e iniciam
+as dependências necessárias se o stack estiver parado. Para voltar ao
+desenvolvimento automático depois de uma validação, execute `make dev`.
 
 Reconstrua quando mudar dependências, Dockerfiles, configuração do Nginx ou o
 ambiente. Para mudanças normais em componentes Vue, estilos e código PHP, deixe
@@ -239,6 +243,9 @@ preservar os contratos das versões existentes.
 | `GET` | `/api/v1/pacients/{id}` | `200`, paciente |
 | `PUT`/`PATCH` | `/api/v1/pacients/{id}` | `200`, paciente atualizado |
 | `DELETE` | `/api/v1/pacients/{id}` | `204`, sem conteúdo |
+| `GET` | `/api/v1/pacient-tipos` | `200`, categorias e opções ativas |
+| `GET`/`POST` | `/api/v1/patients/{id}/tipo-avaliacoes` | `200`/`201`, histórico ou nova avaliação |
+| `POST` | `/api/v1/patients/{id}/tipo-avaliacoes/{avaliacao}/correcoes` | `200`, nova revisão |
 | `GET` | `/api/v1/dashboard` | `200`, total, ranking por tipo e pacientes paginados |
 
 ```sh
@@ -251,12 +258,12 @@ campos e exemplos completos do recurso Paciente estão em
 [`backend/docs/pacient.md`](backend/docs/pacient.md).
 
 O dashboard consulta somente os pacientes do médico autenticado e é organizado
-em resumo, distribuição circular por tipo, ranking e lista de pacientes. Os
-componentes do painel são independentes e o gráfico circular recebe segmentos
-genéricos, permitindo reutilização em futuras visualizações.
+em distribuições por categoria de tipo, ranking de opções e lista de pacientes.
+Somente a combinação vigente de cada paciente entra nas métricas; correções
+permanecem no histórico sem duplicar a evolução.
 
-As listagens de pacientes aceitam os parâmetros `page` e `per_page`. A página
-inicial é 1, o tamanho padrão é 20 e o máximo é 100 itens por página. A
+As listagens de pacientes aceitam os parâmetros `page`, `per_page` e filtros
+estruturados por categoria de tipo. A página inicial é 1, o tamanho padrão é 20 e o máximo é 100 itens por página. A
 resposta inclui os pacientes em `data` e os metadados do paginator, como
 `current_page`, `per_page`, `total` e `last_page`. No dashboard, somente a
 propriedade `pacientes` é paginada; `total` e `ranking_por_tipo` continuam
@@ -267,18 +274,24 @@ Novas rotas e operações devem seguir as convenções de
 
 ## Testes e validação
 
-Com as ferramentas locais e dependências instaladas:
+Para validar todo o projeto sem instalar PHP ou Node no host:
+
+```sh
+make check
+```
+
+As verificações podem ser executadas separadamente com `make backend-check` e
+`make frontend-check`. Com as ferramentas locais e dependências instaladas:
 
 ```sh
 cd backend && composer test
 cd ../frontend && npm run check && npm run build
 ```
 
-Ou, para testar o backend com SQLite em memória sem instalar PHP no host:
+Para executar somente o backend em uma imagem isolada com SQLite:
 
 ```sh
-docker build --target test -f Dockerfile.backend -t micro-diagnosis-backend-test .
-docker run --rm micro-diagnosis-backend-test sh -c 'APP_KEY="$(php artisan key:generate --show)" php artisan test'
+make backend-check
 ```
 
 O estágio de teste gera uma chave descartável e não usa o banco da aplicação.

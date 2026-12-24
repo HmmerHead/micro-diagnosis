@@ -43,6 +43,7 @@ Na raiz do repositório, use o ambiente com hot reload:
 make dev
 make frontend-check
 make frontend-rebuild
+make check
 ```
 
 ## Padrão de código
@@ -61,8 +62,9 @@ make frontend-rebuild
   `npm run deps:check` após mudanças de módulos.
 
 Antes de concluir uma alteração, execute `make frontend-check` e
-`make frontend-rebuild`. Corrija a causa da falha em vez de desativar regras ou
-aceitar exceções amplas.
+`make frontend-rebuild`. Use `make check` quando a mudança também afetar o
+backend e `make dev-status` para confirmar os serviços ativos. Corrija a causa
+da falha em vez de desativar regras ou aceitar exceções amplas.
 
 O Vite é servido pelo Nginx em `http://localhost:5173` no modo de desenvolvimento.
 O README deste diretório e o README da raiz documentam o fluxo com HMR.

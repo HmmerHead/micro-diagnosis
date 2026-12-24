@@ -7,12 +7,17 @@ defineProps<{ ranking: TipoRank[] }>()
 
 <template>
   <DashboardSection class="dashboard-ranking" title="Ranking por tipo" description="Tipos ordenados pelo número de pacientes.">
-    <ol class="dashboard-ranking-list" aria-label="Ranking por tipo">
-      <li v-for="item in ranking" :key="item.tipo">
-        <span class="dashboard-ranking-position">{{ item.posicao }}º</span>
-        <span>Tipo {{ item.label }}</span>
-        <strong>{{ item.total }}</strong>
-      </li>
-    </ol>
+    <div aria-label="Ranking por tipo">
+      <section v-for="tipo in ranking" :key="tipo.tipo" class="dashboard-ranking-group">
+        <h3>{{ tipo.label }}</h3>
+        <ol class="dashboard-ranking-list">
+          <li v-for="item in tipo.opcoes" :key="item.opcao">
+            <span class="dashboard-ranking-position">{{ item.posicao }}º</span>
+            <span>{{ item.label }}</span>
+            <strong>{{ item.total }}</strong>
+          </li>
+        </ol>
+      </section>
+    </div>
   </DashboardSection>
 </template>

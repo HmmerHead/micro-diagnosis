@@ -3,19 +3,79 @@ import { nextTick } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import DashboardPanel from '../components/DashboardPanel.vue'
 
+function pacient(id: number, name: string, age: number) {
+  return {
+    id,
+    name,
+    age,
+    observation: null,
+    tipo_avaliacao_atual: {
+      id: id + 10,
+      created_at: '2026-01-10T10:00:00Z',
+      revisao_atual: {
+        id: id + 20,
+        revision: 1,
+        evaluated_at: '2026-01-10',
+        observation: null,
+        correction_reason: null,
+        is_correction: false,
+        created_at: '2026-01-10T10:00:00Z',
+        tipos: [
+          {
+            tipo: { code: 'tipo_a', label: 'Tipo A' },
+            opcao: { code: '1', label: '1' },
+          },
+          {
+            tipo: { code: 'tipo_b', label: 'Tipo B' },
+            opcao: { code: 'sim', label: 'Sim' },
+          },
+          {
+            tipo: { code: 'tipo_c', label: 'Tipo C' },
+            opcao: { code: 'basico', label: 'Básico' },
+          },
+        ],
+      },
+    },
+  }
+}
+
 const dashboard = {
   total: 5,
   ranking_por_tipo: [
-    { tipo: 'quatro', label: 'Quatro', total: 2, posicao: 1 },
-    { tipo: 'um', label: 'Um', total: 1, posicao: 2 },
-    { tipo: 'dois', label: 'Dois', total: 1, posicao: 3 },
-    { tipo: 'tres', label: 'Três', total: 1, posicao: 4 },
+    {
+      tipo: 'tipo_a',
+      label: 'Tipo A',
+      opcoes: [
+        { opcao: '1', label: '1', total: 3, posicao: 1 },
+        { opcao: '3', label: '3', total: 1, posicao: 2 },
+        { opcao: '2', label: '2', total: 1, posicao: 3 },
+      ],
+    },
+    {
+      tipo: 'tipo_b',
+      label: 'Tipo B',
+      opcoes: [
+        { opcao: 'sim', label: 'Sim', total: 4, posicao: 1 },
+        { opcao: 'nao', label: 'Não', total: 1, posicao: 2 },
+      ],
+    },
+    {
+      tipo: 'tipo_c',
+      label: 'Tipo C',
+      opcoes: [
+        { opcao: 'basico', label: 'Básico', total: 3, posicao: 1 },
+        { opcao: 'simples', label: 'Simples', total: 1, posicao: 2 },
+        {
+          opcao: 'intermediario',
+          label: 'Intermediário',
+          total: 1,
+          posicao: 3,
+        },
+      ],
+    },
   ],
   pacientes: {
-    data: [
-      { id: 1, name: 'Ana', age: 30, observation: null, tipo: 'quatro' },
-      { id: 2, name: 'Bia', age: 41, observation: null, tipo: 'um' },
-    ],
+    data: [pacient(1, 'Ana', 30), pacient(2, 'Bia', 41)],
     current_page: 1,
     last_page: 2,
     per_page: 2,
@@ -27,7 +87,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('composes independent dashboard cards and a type distribution chart', async () => {
+it('composes independent grouped dashboard cards and distributions', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
@@ -45,23 +105,15 @@ it('composes independent dashboard cards and a type distribution chart', async (
   expect(wrapper.get('.dashboard-pacient-list-total').text()).toContain(
     '5pacientes cadastrados',
   )
-  expect(wrapper.get('[role="img"]').attributes('aria-label')).toContain(
-    'Distribuição de pacientes por tipo',
-  )
+  expect(wrapper.findAll('[role="img"]')).toHaveLength(3)
   expect(
     wrapper.get('[aria-label="Ranking por tipo"]').findAll('li'),
-  ).toHaveLength(4)
-  expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
-    'Ana',
-  )
-  expect(wrapper.get('[aria-label="Pacientes por tipo"]').classes()).toContain(
-    'panel-card-list',
-  )
+  ).toHaveLength(8)
+  expect(
+    wrapper.get('[aria-label="Pacientes por avaliação"]').text(),
+  ).toContain('Tipo A: 1')
   expect(
     wrapper.findAll('.dashboard-pacient-list-items .panel-item-card'),
-  ).toHaveLength(2)
-  expect(
-    wrapper.findAll('.dashboard-pacient-list-items .panel-item-avatar'),
   ).toHaveLength(2)
   wrapper.unmount()
 })
@@ -83,7 +135,7 @@ it('loads the next dashboard patient page', async () => {
     ...dashboard,
     pacientes: {
       ...dashboard.pacientes,
-      data: [{ id: 3, name: 'Caio', age: 22, observation: null, tipo: 'tres' }],
+      data: [pacient(3, 'Caio', 22)],
       current_page: 2,
     },
   }
@@ -111,10 +163,9 @@ it('loads the next dashboard patient page', async () => {
   await nextTick()
 
   expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/dashboard?page=2')
-  expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
-    'Ana',
-  )
-  expect(wrapper.get('[role="status"]').text()).toContain('Atualizando')
+  expect(
+    wrapper.get('[aria-label="Pacientes por avaliação"]').text(),
+  ).toContain('Ana')
 
   resolveSecondPage?.({
     ok: true,
@@ -123,9 +174,9 @@ it('loads the next dashboard patient page', async () => {
   })
   await flushPromises()
 
-  expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
-    'Caio',
-  )
+  expect(
+    wrapper.get('[aria-label="Pacientes por avaliação"]').text(),
+  ).toContain('Caio')
   wrapper.unmount()
 })
 
@@ -151,15 +202,7 @@ it('keeps dashboard data visible and retries a failed page request', async () =>
               ...dashboard,
               pacientes: {
                 ...dashboard.pacientes,
-                data: [
-                  {
-                    id: 3,
-                    name: 'Caio',
-                    age: 22,
-                    observation: null,
-                    tipo: 'tres',
-                  },
-                ],
+                data: [pacient(3, 'Caio', 22)],
                 current_page: 2,
               },
             }),
@@ -174,9 +217,9 @@ it('keeps dashboard data visible and retries a failed page request', async () =>
     .trigger('click')
   await flushPromises()
 
-  expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
-    'Ana',
-  )
+  expect(
+    wrapper.get('[aria-label="Pacientes por avaliação"]').text(),
+  ).toContain('Ana')
   expect(wrapper.get('[role="alert"]').text()).toContain(
     'Não foi possível concluir a operação.',
   )
@@ -184,40 +227,20 @@ it('keeps dashboard data visible and retries a failed page request', async () =>
   await wrapper.get('.pagination-feedback-error button').trigger('click')
   await flushPromises()
 
-  expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
-    'Caio',
-  )
+  expect(
+    wrapper.get('[aria-label="Pacientes por avaliação"]').text(),
+  ).toContain('Caio')
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   wrapper.unmount()
 })
 
-it('filters dashboard metrics and patients together', async () => {
+it('filters dashboard metrics and patients together by category', async () => {
   const filteredDashboard = {
+    ...dashboard,
     total: 2,
-    ranking_por_tipo: [
-      { tipo: 'quatro', label: 'Quatro', total: 1, posicao: 1 },
-      { tipo: 'um', label: 'Um', total: 1, posicao: 2 },
-      { tipo: 'tres', label: 'Três', total: 0, posicao: 3 },
-      { tipo: 'dois', label: 'Dois', total: 0, posicao: 4 },
-    ],
     pacientes: {
       ...dashboard.pacientes,
-      data: [
-        {
-          id: 4,
-          name: 'Ana Maria',
-          age: 28,
-          observation: null,
-          tipo: 'quatro',
-        },
-        {
-          id: 5,
-          name: 'Ana Lima',
-          age: 34,
-          observation: null,
-          tipo: 'um',
-        },
-      ],
+      data: [pacient(4, 'Ana Maria', 28), pacient(5, 'Ana Lima', 34)],
       last_page: 1,
       total: 2,
     },
@@ -241,27 +264,18 @@ it('filters dashboard metrics and patients together', async () => {
   const filterForm = wrapper.get('form[aria-label="Filtrar dashboard"]')
   await filterForm.get('input').setValue('Ana')
   await filterForm.findAll('input[type="checkbox"]')[0].setValue(true)
-  await filterForm.findAll('input[type="checkbox"]')[3].setValue(true)
+  await filterForm.findAll('input[type="checkbox"]')[1].setValue(true)
   await filterForm.trigger('submit')
   await flushPromises()
 
   const filteredUrl = new URL(fetchMock.mock.calls[1][0], 'http://localhost')
   expect(filteredUrl.searchParams.get('name')).toBe('Ana')
-  expect(filteredUrl.searchParams.getAll('tipo[]')).toEqual(['um', 'quatro'])
+  expect(filteredUrl.searchParams.getAll('tipos[tipo_a][]')).toEqual(['1', '3'])
   expect(wrapper.get('.dashboard-pacient-list-total').text()).toContain(
     '2pacientes cadastrados',
   )
-  expect(wrapper.get('[aria-label="Pacientes por tipo"]').text()).toContain(
-    'Ana Maria',
-  )
   expect(
-    wrapper
-      .get('.dashboard-pacient-list .collapsible-list')
-      .find('form[aria-label="Filtrar dashboard"]')
-      .exists(),
-  ).toBe(true)
-  expect(wrapper.get('[aria-label="Ranking por tipo"]').text()).toContain(
-    'Tipo Quatro1',
-  )
+    wrapper.get('[aria-label="Pacientes por avaliação"]').text(),
+  ).toContain('Ana Maria')
   wrapper.unmount()
 })

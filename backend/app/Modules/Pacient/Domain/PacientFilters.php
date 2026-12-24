@@ -3,14 +3,13 @@
 namespace App\Modules\Pacient\Domain;
 
 use App\Modules\Pacient\Models\Pacient;
-use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Database\Eloquent\Builder;
 
 final readonly class PacientFilters
 {
     public function __construct(
         public ?string $name = null,
-        /** @var list<string> */
+        /** @var array<string, list<string>> */
         public array $tipos = [],
     ) {}
 
@@ -24,12 +23,12 @@ final readonly class PacientFilters
             $query->whereLike('name', "%{$this->name}%");
         }
 
-        if ($this->tipos !== []) {
-            $query->whereIn(
-                'pacient_tipo_id',
-                PacientTipo::query()
-                    ->select('id')
-                    ->whereIn('value', $this->tipos),
+        foreach ($this->tipos as $tipoCode => $opcaoCodes) {
+            $query->whereHas(
+                'latestTipoAvaliacao.latestRevisao.opcoes',
+                fn (Builder $opcoes): Builder => $opcoes
+                    ->where('tipo_code', $tipoCode)
+                    ->whereIn('opcao_code', $opcaoCodes),
             );
         }
 
