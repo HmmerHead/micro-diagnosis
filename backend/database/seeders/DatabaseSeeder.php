@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(PacientTipoSeeder::class);
+
         $user = User::query()->firstOrCreate(
             ['email' => 'test@example.com'],
             [

@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Modules\Doctor\Models\Doctor;
 use App\Modules\Pacient\Models\Pacient;
+use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class PacientTest extends TestCase
@@ -54,15 +56,28 @@ class PacientTest extends TestCase
             ->assertJsonPath('tipo', 'tres')
             ->assertJsonPath('name', 'Carla Mendes')
             ->assertJsonPath('age', 27)
-            ->assertJsonPath('observation', 'Primeiro atendimento.');
+            ->assertJsonPath('observation', 'Primeiro atendimento.')
+            ->assertJsonMissingPath('pacient_tipo_id')
+            ->assertJsonMissingPath('pacient_tipo');
 
         $this->assertDatabaseHas('pacients', [
             'name' => 'Carla Mendes',
             'age' => 27,
             'observation' => 'Primeiro atendimento.',
-            'tipo' => 'tres',
+            'pacient_tipo_id' => PacientTipo::query()->where('value', 'tres')->firstOrFail()->id,
             'doctor_id' => $this->doctor->id,
         ]);
+    }
+
+    public function test_pacient_tipo_is_stored_as_a_separate_entity(): void
+    {
+        $tipo = PacientTipo::query()->where('value', 'um')->firstOrFail();
+        $pacient = Pacient::factory()->for($this->doctor)->forTipo('um')->create();
+
+        $this->assertTrue(Schema::hasTable('pacient_tipos'));
+        $this->assertFalse(Schema::hasColumn('pacients', 'tipo'));
+        $this->assertTrue($pacient->pacientTipo->is($tipo));
+        $this->assertSame('um', $pacient->tipo);
     }
 
     public function test_pacient_creation_validates_required_and_bounded_fields(): void
@@ -110,13 +125,18 @@ class PacientTest extends TestCase
 
     public function test_a_pacient_tipo_can_be_updated(): void
     {
-        $pacient = Pacient::factory()->for($this->doctor)->create(['tipo' => 'um']);
+        $pacient = Pacient::factory()->for($this->doctor)->forTipo('um')->create();
 
         $this->patchJson("/api/v1/pacients/{$pacient->id}", ['tipo' => 'quatro'])
             ->assertOk()
             ->assertJsonPath('tipo', 'quatro');
         $this->patchJson("/api/v1/pacients/{$pacient->id}", ['tipo' => 'seis'])
             ->assertUnprocessable();
+
+        $this->assertDatabaseHas('pacients', [
+            'id' => $pacient->id,
+            'pacient_tipo_id' => PacientTipo::query()->where('value', 'quatro')->firstOrFail()->id,
+        ]);
     }
 
     public function test_doctors_only_access_their_own_pacients(): void
@@ -160,25 +180,20 @@ class PacientTest extends TestCase
 
     public function test_pacients_can_be_filtered_by_name_and_tipo(): void
     {
-        Pacient::factory()->for($this->doctor)->create([
+        Pacient::factory()->for($this->doctor)->forTipo('um')->create([
             'name' => 'Ana Souza',
-            'tipo' => 'um',
         ]);
-        $matched = Pacient::factory()->for($this->doctor)->create([
+        $matched = Pacient::factory()->for($this->doctor)->forTipo('dois')->create([
             'name' => 'Ana Maria',
-            'tipo' => 'dois',
         ]);
-        $alsoMatched = Pacient::factory()->for($this->doctor)->create([
+        $alsoMatched = Pacient::factory()->for($this->doctor)->forTipo('quatro')->create([
             'name' => 'Ana Lima',
-            'tipo' => 'quatro',
         ]);
-        Pacient::factory()->for($this->doctor)->create([
+        Pacient::factory()->for($this->doctor)->forTipo('dois')->create([
             'name' => 'Bruno Lima',
-            'tipo' => 'dois',
         ]);
-        Pacient::factory()->for(Doctor::factory())->create([
+        Pacient::factory()->for(Doctor::factory())->forTipo('dois')->create([
             'name' => 'Ana Maria',
-            'tipo' => 'dois',
         ]);
 
         $this->getJson('/api/v1/pacients?name=ana&tipo=dois')

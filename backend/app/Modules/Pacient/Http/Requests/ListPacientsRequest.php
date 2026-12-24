@@ -3,7 +3,7 @@
 namespace App\Modules\Pacient\Http\Requests;
 
 use App\Modules\Pacient\Domain\PacientFilters;
-use App\Modules\Pacient\Enums\PacientTipo;
+use App\Modules\Pacient\Models\PacientTipo;
 use App\Modules\Pagination\Http\Requests\PaginationRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +18,7 @@ class ListPacientsRequest extends PaginationRequest
             ...parent::rules(),
             'name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'tipo' => ['sometimes', 'array'],
-            'tipo.*' => [Rule::enum(PacientTipo::class)],
+            'tipo.*' => ['string', Rule::exists(PacientTipo::class, 'value')],
         ];
     }
 
@@ -46,10 +46,7 @@ class ListPacientsRequest extends PaginationRequest
 
         return new PacientFilters(
             name: $name === null || $name === '' ? null : $name,
-            tipos: array_map(
-                fn (string $tipo): PacientTipo => PacientTipo::from($tipo),
-                $values['tipo'] ?? [],
-            ),
+            tipos: $values['tipo'] ?? [],
         );
     }
 }

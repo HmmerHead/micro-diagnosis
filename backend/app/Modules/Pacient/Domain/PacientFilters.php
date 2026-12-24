@@ -2,15 +2,15 @@
 
 namespace App\Modules\Pacient\Domain;
 
-use App\Modules\Pacient\Enums\PacientTipo;
 use App\Modules\Pacient\Models\Pacient;
+use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Database\Eloquent\Builder;
 
 final readonly class PacientFilters
 {
     public function __construct(
         public ?string $name = null,
-        /** @var list<PacientTipo> */
+        /** @var list<string> */
         public array $tipos = [],
     ) {}
 
@@ -26,11 +26,10 @@ final readonly class PacientFilters
 
         if ($this->tipos !== []) {
             $query->whereIn(
-                'tipo',
-                array_map(
-                    fn (PacientTipo $tipo): string => $tipo->value,
-                    $this->tipos,
-                ),
+                'pacient_tipo_id',
+                PacientTipo::query()
+                    ->select('id')
+                    ->whereIn('value', $this->tipos),
             );
         }
 

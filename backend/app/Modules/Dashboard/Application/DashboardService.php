@@ -4,8 +4,8 @@ namespace App\Modules\Dashboard\Application;
 
 use App\Modules\Doctor\Models\Doctor;
 use App\Modules\Pacient\Domain\PacientFilters;
-use App\Modules\Pacient\Enums\PacientTipo;
 use App\Modules\Pacient\Models\Pacient;
+use App\Modules\Pacient\Models\PacientTipo;
 use App\Modules\Pagination\Contracts\PaginatesResults;
 use App\Modules\Pagination\Domain\Pagination;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -43,34 +43,40 @@ final readonly class DashboardService
 
     /**
      * @param  Builder<Pacient>  $query
-     * @return Collection<string, int>
+     * @return Collection<int, int>
      */
     private function patientCounts(Builder $query): Collection
     {
-        /** @var Collection<string, int> $counts */
+        /** @var Collection<int, int> $counts */
         $counts = (clone $query)
-            ->selectRaw('tipo, COUNT(*) as total')
-            ->groupBy('tipo')
-            ->pluck('total', 'tipo')
+            ->selectRaw('pacient_tipo_id, COUNT(*) as total')
+            ->groupBy('pacient_tipo_id')
+            ->pluck('total', 'pacient_tipo_id')
             ->map(fn (mixed $count): int => (int) $count);
 
         return $counts;
     }
 
     /**
-     * @param  Collection<string, int>  $counts
+     * @param  Collection<int, int>  $counts
      * @return Collection<int, array{tipo: string, label: string, total: int, posicao: int}>
      */
     private function rankingByTipo(Collection $counts): Collection
     {
-        return collect(PacientTipo::cases())
+        return PacientTipo::query()
+            ->get()
             ->map(fn (PacientTipo $tipo): array => [
                 'tipo' => $tipo->value,
-                'label' => $tipo->label(),
-                'total' => $counts->get($tipo->value, 0),
-                'weight' => $tipo->weight(),
+                'label' => $tipo->label,
+                'total' => $counts->get((int) $tipo->getKey(), 0),
+                'weight' => $tipo->weight,
+                'id' => (int) $tipo->getKey(),
             ])
-            ->sortBy([['total', 'desc'], ['weight', 'desc']])
+            ->sortBy([
+                ['total', 'desc'],
+                ['weight', 'desc'],
+                ['id', 'asc'],
+            ])
             ->values()
             ->map(fn (array $item, int $index): array => [
                 'tipo' => $item['tipo'],
@@ -86,18 +92,11 @@ final readonly class DashboardService
      */
     private function pacientsByTipo(Builder $query): Builder
     {
-        $bindings = [];
-        $conditions = [];
-
-        foreach (PacientTipo::cases() as $tipo) {
-            $conditions[] = 'WHEN ? THEN ?';
-            $bindings[] = $tipo->value;
-            $bindings[] = $tipo->weight();
-        }
-
         return (clone $query)
-            ->orderByRaw('CASE tipo '.implode(' ', $conditions).' END DESC', $bindings)
-            ->orderBy('name')
-            ->orderBy('id');
+            ->join('pacient_tipos', 'pacient_tipos.id', '=', 'pacients.pacient_tipo_id')
+            ->select('pacients.*')
+            ->orderByDesc('pacient_tipos.weight')
+            ->orderBy('pacients.name')
+            ->orderBy('pacients.id');
     }
 }

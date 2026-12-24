@@ -21,9 +21,9 @@ class DashboardTest extends TestCase
         $doctor = Doctor::factory()->create();
         $this->actingAs($doctor->user);
         foreach ([['Zeca', 'um'], ['Ana', 'quatro'], ['Bia', 'um'], ['Caio', 'tres'], ['Davi', 'um']] as [$name, $tipo]) {
-            Pacient::factory()->for($doctor)->create(['name' => $name, 'tipo' => $tipo]);
+            Pacient::factory()->for($doctor)->forTipo($tipo)->create(['name' => $name]);
         }
-        Pacient::factory()->for(Doctor::factory())->create(['tipo' => 'quatro']);
+        Pacient::factory()->for(Doctor::factory())->forTipo('quatro')->create();
 
         $this->getJson('/api/v1/dashboard')
             ->assertOk()
@@ -55,7 +55,7 @@ class DashboardTest extends TestCase
         $doctor = Doctor::factory()->create();
         $this->actingAs($doctor->user);
         foreach ([['Zeca', 'um'], ['Ana', 'quatro'], ['Bia', 'um'], ['Caio', 'tres'], ['Davi', 'um']] as [$name, $tipo]) {
-            Pacient::factory()->for($doctor)->create(['name' => $name, 'tipo' => $tipo]);
+            Pacient::factory()->for($doctor)->forTipo($tipo)->create(['name' => $name]);
         }
 
         $this->getJson('/api/v1/dashboard?per_page=2&page=2')
@@ -75,8 +75,9 @@ class DashboardTest extends TestCase
         $this->actingAs($doctor->user);
         $pacients = Pacient::factory()
             ->for($doctor)
+            ->forTipo('quatro')
             ->count(3)
-            ->create(['name' => 'Mesmo Nome', 'tipo' => 'quatro']);
+            ->create(['name' => 'Mesmo Nome']);
 
         $this->getJson('/api/v1/dashboard?per_page=1&page=1')
             ->assertOk()
@@ -91,9 +92,9 @@ class DashboardTest extends TestCase
     {
         $doctor = Doctor::factory()->create();
         $this->actingAs($doctor->user);
-        $matched = Pacient::factory()->for($doctor)->create(['name' => 'Ana Lima', 'tipo' => 'um']);
-        $alsoMatched = Pacient::factory()->for($doctor)->create(['name' => 'Ana Maria', 'tipo' => 'quatro']);
-        Pacient::factory()->for($doctor)->create(['name' => 'Bruno Lima', 'tipo' => 'quatro']);
+        $matched = Pacient::factory()->for($doctor)->forTipo('um')->create(['name' => 'Ana Lima']);
+        $alsoMatched = Pacient::factory()->for($doctor)->forTipo('quatro')->create(['name' => 'Ana Maria']);
+        Pacient::factory()->for($doctor)->forTipo('quatro')->create(['name' => 'Bruno Lima']);
 
         $this->getJson('/api/v1/dashboard?name=ana&tipo[]=um&tipo[]=quatro')
             ->assertOk()

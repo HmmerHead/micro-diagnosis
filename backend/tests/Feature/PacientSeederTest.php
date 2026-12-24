@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Modules\Pacient\Enums\PacientTipo;
+use App\Modules\Pacient\Models\PacientTipo;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\PacientSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,9 +22,10 @@ class PacientSeederTest extends TestCase
         $pacients = $doctor->pacients()->get();
 
         $this->assertCount(50, $pacients);
+        $this->assertDatabaseCount('pacient_tipos', 4);
         $this->assertEqualsCanonicalizing(
-            collect(PacientTipo::cases())->pluck('value')->all(),
-            $pacients->pluck('tipo.value')->unique()->values()->all(),
+            PacientTipo::query()->pluck('value')->all(),
+            $pacients->pluck('tipo')->unique()->values()->all(),
         );
     }
 
@@ -36,6 +37,7 @@ class PacientSeederTest extends TestCase
         $doctor = User::query()->where('email', 'medico@example.com')->firstOrFail()->doctor;
 
         $this->assertDatabaseCount('pacients', 50);
+        $this->assertDatabaseCount('pacient_tipos', 4);
         $this->assertCount(50, $doctor->pacients);
     }
 

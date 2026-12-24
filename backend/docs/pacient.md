@@ -13,14 +13,18 @@ sob a versão `v1`.
 | `name` | texto | Obrigatório no cadastro, até 255 caracteres |
 | `age` | inteiro | Obrigatório no cadastro, de 0 a 150 anos |
 | `observation` | texto ou nulo | Opcional |
-| `tipo` | enum | Obrigatório no cadastro: `um`, `dois`, `tres` ou `quatro` (Um, Dois, Três, Quatro); padrão `um` no banco |
+| `tipo` | valor de entidade | Obrigatório no cadastro: `um`, `dois`, `tres` ou `quatro` (Um, Dois, Três, Quatro) |
 | `created_at`, `updated_at` | data/hora | Gerenciados pelo Laravel |
 
 A tabela `pacients` é criada pela migration
-`database/migrations/2026_12_14_000000_create_pacients_table.php`. O factory
-gera pacientes para testes e o `PacientSeeder`, chamado pelo `DatabaseSeeder`,
-inclui três exemplos. Execute `php artisan migrate --seed` para criar o esquema
-e carregar os dados.
+`database/migrations/2026_12_14_000000_create_pacients_table.php`. A migration
+`2026_12_22_000000_create_pacient_tipos_and_link_pacients.php` cria a entidade
+persistida `pacient_tipos` com valor, rótulo e peso, além da FK obrigatória
+`pacient_tipo_id`. A API mantém o contrato string `tipo`; a FK e a entidade
+relacionada não são expostas no JSON. O factory gera pacientes para testes, e
+os seeders criam os quatro tipos e cinquenta pacientes idempotentemente.
+Enquanto a aplicação não está em produção, aplique essa estrutura recriando o
+banco com `php artisan migrate:fresh --seed`.
 
 ## Rotas da API v1
 

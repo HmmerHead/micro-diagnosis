@@ -3,8 +3,8 @@
 namespace Database\Seeders;
 
 use App\Models\User;
-use App\Modules\Pacient\Enums\PacientTipo;
 use App\Modules\Pacient\Models\Pacient;
+use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Database\Seeder;
 use LogicException;
 
@@ -21,8 +21,12 @@ class PacientSeeder extends Seeder
             ->firstOrFail()
             ->doctor()
             ->firstOrFail();
-        $tipos = collect(PacientTipo::cases())
-            ->concat(fake()->randomElements(PacientTipo::cases(), 46, true))
+        $tipoIds = PacientTipo::query()
+            ->orderBy('weight')
+            ->pluck('id')
+            ->all();
+        $tipos = collect($tipoIds)
+            ->concat(fake()->randomElements($tipoIds, 46, true))
             ->shuffle()
             ->values();
 
@@ -35,7 +39,7 @@ class PacientSeeder extends Seeder
                 [
                     'age' => fake()->numberBetween(18, 90),
                     'observation' => fake()->optional(0.65)->sentence(),
-                    'tipo' => $tipos[$index],
+                    'pacient_tipo_id' => $tipos[$index],
                 ],
             );
         }

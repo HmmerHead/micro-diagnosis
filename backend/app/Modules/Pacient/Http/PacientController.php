@@ -8,6 +8,7 @@ use App\Modules\Pacient\Http\Requests\ListPacientsRequest;
 use App\Modules\Pacient\Http\Requests\StorePacientRequest;
 use App\Modules\Pacient\Http\Requests\UpdatePacientRequest;
 use App\Modules\Pacient\Models\Pacient;
+use App\Modules\Pacient\Models\PacientTipo;
 use App\Modules\Pagination\Contracts\PaginatesResults;
 use Dedoc\Scramble\Attributes\Endpoint;
 use Dedoc\Scramble\Attributes\Group;
@@ -41,7 +42,9 @@ class PacientController
     #[ScrambleResponse(status: 422, description: 'Dados inválidos ou incompletos.')]
     public function store(StorePacientRequest $request): JsonResponse
     {
-        $pacient = $this->doctorPacients($request)->create($request->validated());
+        $pacient = $this->doctorPacients($request)->create(
+            $this->pacientAttributes($request->validated()),
+        );
 
         return response()->json($pacient->refresh(), Response::HTTP_CREATED);
     }
@@ -61,7 +64,7 @@ class PacientController
     public function update(UpdatePacientRequest $request, Pacient $pacient): JsonResponse
     {
         $this->ensureOwnership($request, $pacient);
-        $pacient->update($request->validated());
+        $pacient->update($this->pacientAttributes($request->validated()));
 
         return response()->json($pacient->refresh());
     }
@@ -84,6 +87,28 @@ class PacientController
         $user = $request->user();
 
         return $user->doctor()->firstOrFail()->pacients();
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     * @return array<string, mixed>
+     */
+    private function pacientAttributes(array $attributes): array
+    {
+        if (! array_key_exists('tipo', $attributes)) {
+            return $attributes;
+        }
+
+        /** @var string $tipo */
+        $tipo = $attributes['tipo'];
+        unset($attributes['tipo']);
+
+        $attributes['pacient_tipo_id'] = PacientTipo::query()
+            ->where('value', $tipo)
+            ->firstOrFail()
+            ->getKey();
+
+        return $attributes;
     }
 
     private function ensureOwnership(Request $request, Pacient $pacient): void

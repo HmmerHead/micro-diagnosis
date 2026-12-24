@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Modules\Doctor\Models\Doctor;
+use App\Modules\Pacient\Models\PacientTipo;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -41,7 +42,11 @@ class UserManagementTest extends TestCase
         $migration = require database_path('migrations/2026_12_14_000002_create_doctors_and_link_pacients.php');
         $migration->down();
         $user = User::factory()->create(['is_active' => false]);
-        $pacientId = DB::table('pacients')->insertGetId(['name' => 'Existing', 'age' => 30]);
+        $pacientId = DB::table('pacients')->insertGetId([
+            'name' => 'Existing',
+            'age' => 30,
+            'pacient_tipo_id' => PacientTipo::query()->where('value', 'um')->firstOrFail()->id,
+        ]);
         $migration->up();
 
         $this->assertDatabaseHas('users', ['id' => $user->id, 'is_active' => false]);
