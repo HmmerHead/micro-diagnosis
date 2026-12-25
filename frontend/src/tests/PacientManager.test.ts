@@ -5,7 +5,7 @@ import PacientManager from '../components/PacientManager.vue'
 const tipos = [
   {
     code: 'tipo_a',
-    label: 'Tipo A',
+    label: 'Flora',
     opcoes: [
       { code: '1', label: '1' },
       { code: '2', label: '2' },
@@ -14,7 +14,7 @@ const tipos = [
   },
   {
     code: 'tipo_b',
-    label: 'Tipo B',
+    label: 'Candidiase',
     opcoes: [
       { code: 'sim', label: 'Sim' },
       { code: 'nao', label: 'Não' },
@@ -22,11 +22,11 @@ const tipos = [
   },
   {
     code: 'tipo_c',
-    label: 'Tipo C',
+    label: 'Célula',
     opcoes: [
-      { code: 'basico', label: 'Básico' },
-      { code: 'simples', label: 'Simples' },
-      { code: 'intermediario', label: 'Intermediário' },
+      { code: 'superficial', label: 'Superficial' },
+      { code: 'intermediaria', label: 'Intermediária' },
+      { code: 'profunda', label: 'Profunda' },
     ],
   },
 ]
@@ -41,16 +41,16 @@ const revision = {
   created_at: '2026-01-10T10:00:00Z',
   tipos: [
     {
-      tipo: { code: 'tipo_a', label: 'Tipo A' },
+      tipo: { code: 'tipo_a', label: 'Flora' },
       opcao: { code: '1', label: '1' },
     },
     {
-      tipo: { code: 'tipo_b', label: 'Tipo B' },
+      tipo: { code: 'tipo_b', label: 'Candidiase' },
       opcao: { code: 'sim', label: 'Sim' },
     },
     {
-      tipo: { code: 'tipo_c', label: 'Tipo C' },
-      opcao: { code: 'basico', label: 'Básico' },
+      tipo: { code: 'tipo_c', label: 'Célula' },
+      opcao: { code: 'superficial', label: 'Superficial' },
     },
   ],
 }
@@ -143,7 +143,7 @@ it('opens the patient center and edits the selected patient', async () => {
 
   expect(wrapper.find('[aria-label="Lista de pacientes"]').exists()).toBe(false)
   expect(wrapper.get('#pacient-central-title').text()).toBe('Ana')
-  expect(wrapper.text()).toContain('Tipo A: 1')
+  expect(wrapper.text()).toContain('Flora: 1')
   expect(
     wrapper
       .get('.pacient-manager-heading button[aria-label="Voltar à lista"] svg')
@@ -292,7 +292,7 @@ it('renders a dynamic initial evaluation in the patient form', async () => {
   await wrapper.get('#pacient-age').setValue('8')
   await wrapper.get('#pacient-tipo-tipo_a').setValue('3')
   await wrapper.get('#pacient-tipo-tipo_b').setValue('nao')
-  await wrapper.get('#pacient-tipo-tipo_c').setValue('simples')
+  await wrapper.get('#pacient-tipo-tipo_c').setValue('intermediaria')
   expect(
     wrapper.get<HTMLSelectElement>('#pacient-tipo-tipo_a').element.value,
   ).toBe('3')
@@ -301,7 +301,7 @@ it('renders a dynamic initial evaluation in the patient form', async () => {
   ).toBe('nao')
   expect(
     wrapper.get<HTMLSelectElement>('#pacient-tipo-tipo_c').element.value,
-  ).toBe('simples')
+  ).toBe('intermediaria')
   expect(fetchMock).toHaveBeenCalled()
   wrapper.unmount()
 })
@@ -554,7 +554,7 @@ it('shows immutable revisions for one evaluation', async () => {
     'Observação: Primeira avaliação.',
   )
   expect(wrapper.get('[aria-label="Versões da avaliação"]').text()).toContain(
-    'Tipo A: 1',
+    'Flora: 1',
   )
   await versionsButton.trigger('click')
   expect(versionsButton.attributes('aria-expanded')).toBe('false')

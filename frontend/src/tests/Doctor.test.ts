@@ -5,7 +5,7 @@ import App from '../App.vue'
 const tipos = [
   {
     code: 'tipo_a',
-    label: 'Tipo A',
+    label: 'Flora',
     opcoes: [
       { code: '1', label: '1' },
       { code: '2', label: '2' },
@@ -14,7 +14,7 @@ const tipos = [
   },
   {
     code: 'tipo_b',
-    label: 'Tipo B',
+    label: 'Candidiase',
     opcoes: [
       { code: 'sim', label: 'Sim' },
       { code: 'nao', label: 'Não' },
@@ -22,11 +22,11 @@ const tipos = [
   },
   {
     code: 'tipo_c',
-    label: 'Tipo C',
+    label: 'Célula',
     opcoes: [
-      { code: 'basico', label: 'Básico' },
-      { code: 'simples', label: 'Simples' },
-      { code: 'intermediario', label: 'Intermediário' },
+      { code: 'superficial', label: 'Superficial' },
+      { code: 'intermediaria', label: 'Intermediária' },
+      { code: 'profunda', label: 'Profunda' },
     ],
   },
 ]
@@ -50,16 +50,16 @@ function pacient(id: number, name: string) {
         created_at: '2026-01-10T10:00:00Z',
         tipos: [
           {
-            tipo: { code: 'tipo_a', label: 'Tipo A' },
+            tipo: { code: 'tipo_a', label: 'Flora' },
             opcao: { code: '1', label: '1' },
           },
           {
-            tipo: { code: 'tipo_b', label: 'Tipo B' },
+            tipo: { code: 'tipo_b', label: 'Candidiase' },
             opcao: { code: 'sim', label: 'Sim' },
           },
           {
-            tipo: { code: 'tipo_c', label: 'Tipo C' },
-            opcao: { code: 'basico', label: 'Básico' },
+            tipo: { code: 'tipo_c', label: 'Célula' },
+            opcao: { code: 'superficial', label: 'Superficial' },
           },
         ],
       },
@@ -72,7 +72,7 @@ const dashboard = {
   ranking_por_tipo: [
     {
       tipo: 'tipo_a',
-      label: 'Tipo A',
+      label: 'Flora',
       opcoes: [
         { opcao: '1', label: '1', total: 2, posicao: 1 },
         { opcao: '2', label: '2', total: 0, posicao: 2 },
@@ -81,7 +81,7 @@ const dashboard = {
     },
     {
       tipo: 'tipo_b',
-      label: 'Tipo B',
+      label: 'Candidiase',
       opcoes: [
         { opcao: 'sim', label: 'Sim', total: 2, posicao: 1 },
         { opcao: 'nao', label: 'Não', total: 0, posicao: 2 },
@@ -89,13 +89,18 @@ const dashboard = {
     },
     {
       tipo: 'tipo_c',
-      label: 'Tipo C',
+      label: 'Célula',
       opcoes: [
-        { opcao: 'basico', label: 'Básico', total: 2, posicao: 1 },
-        { opcao: 'simples', label: 'Simples', total: 0, posicao: 2 },
+        { opcao: 'superficial', label: 'Superficial', total: 2, posicao: 1 },
         {
-          opcao: 'intermediario',
-          label: 'Intermediário',
+          opcao: 'intermediaria',
+          label: 'Intermediária',
+          total: 0,
+          posicao: 2,
+        },
+        {
+          opcao: 'profunda',
+          label: 'Profunda',
           total: 0,
           posicao: 3,
         },
@@ -179,7 +184,7 @@ it('registers a pacient with an initial evaluation and opens its center', async 
   await wrapper.get('#pacient-age').setValue('8')
   await wrapper.get('#pacient-tipo-tipo_a').setValue('3')
   await wrapper.get('#pacient-tipo-tipo_b').setValue('nao')
-  await wrapper.get('#pacient-tipo-tipo_c').setValue('simples')
+  await wrapper.get('#pacient-tipo-tipo_c').setValue('intermediaria')
   await wrapper.get('.pacient-manager-editor > .panel-form').trigger('submit')
   await flushPromises()
 
@@ -195,7 +200,7 @@ it('registers a pacient with an initial evaluation and opens its center', async 
       tipos: [
         { tipo: 'tipo_a', opcao: '3' },
         { tipo: 'tipo_b', opcao: 'nao' },
-        { tipo: 'tipo_c', opcao: 'simples' },
+        { tipo: 'tipo_c', opcao: 'intermediaria' },
       ],
     },
   })

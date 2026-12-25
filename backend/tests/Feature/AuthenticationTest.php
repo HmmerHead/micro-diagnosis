@@ -76,7 +76,7 @@ class AuthenticationTest extends TestCase
                 'tipos' => [
                     ['tipo' => 'tipo_a', 'opcao' => '1'],
                     ['tipo' => 'tipo_b', 'opcao' => 'sim'],
-                    ['tipo' => 'tipo_c', 'opcao' => 'basico'],
+                    ['tipo' => 'tipo_c', 'opcao' => 'superficial'],
                 ],
             ],
         ])->assertCreated();

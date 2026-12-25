@@ -20,6 +20,8 @@ class PacientTipoSeeder extends Seeder
                 ],
             );
 
+            $pacientTipo->opcoes()->update(['is_active' => false]);
+
             foreach ($tipo['opcoes'] as $position => $opcao) {
                 PacientTipoOpcao::query()->updateOrCreate(
                     [
@@ -49,7 +51,7 @@ class PacientTipoSeeder extends Seeder
         return [
             [
                 'code' => 'tipo_a',
-                'label' => 'Tipo A',
+                'label' => 'Flora',
                 'position' => 1,
                 'opcoes' => [
                     ['code' => '1', 'label' => '1'],
@@ -59,7 +61,7 @@ class PacientTipoSeeder extends Seeder
             ],
             [
                 'code' => 'tipo_b',
-                'label' => 'Tipo B',
+                'label' => 'Candidiase',
                 'position' => 2,
                 'opcoes' => [
                     ['code' => 'sim', 'label' => 'Sim'],
@@ -68,12 +70,12 @@ class PacientTipoSeeder extends Seeder
             ],
             [
                 'code' => 'tipo_c',
-                'label' => 'Tipo C',
+                'label' => 'Célula',
                 'position' => 3,
                 'opcoes' => [
-                    ['code' => 'basico', 'label' => 'Básico'],
-                    ['code' => 'simples', 'label' => 'Simples'],
-                    ['code' => 'intermediario', 'label' => 'Intermediário'],
+                    ['code' => 'superficial', 'label' => 'Superficial'],
+                    ['code' => 'intermediaria', 'label' => 'Intermediária'],
+                    ['code' => 'profunda', 'label' => 'Profunda'],
                 ],
             ],
         ];

@@ -32,11 +32,19 @@ class PacientTipoAvaliacaoTest extends TestCase
             ->assertOk()
             ->assertJsonCount(3)
             ->assertJsonPath('0.code', 'tipo_a')
+            ->assertJsonPath('0.label', 'Flora')
             ->assertJsonCount(3, '0.opcoes')
             ->assertJsonPath('1.code', 'tipo_b')
+            ->assertJsonPath('1.label', 'Candidiase')
             ->assertJsonCount(2, '1.opcoes')
             ->assertJsonPath('2.code', 'tipo_c')
-            ->assertJsonCount(3, '2.opcoes');
+            ->assertJsonPath('2.label', 'Célula')
+            ->assertJsonCount(3, '2.opcoes')
+            ->assertJsonPath('2.opcoes.*.code', [
+                'superficial',
+                'intermediaria',
+                'profunda',
+            ]);
     }
 
     public function test_a_new_avaliacao_stores_a_complete_combination(): void
@@ -200,7 +208,7 @@ class PacientTipoAvaliacaoTest extends TestCase
             'tipos' => [
                 ['tipo' => 'tipo_a', 'opcao' => $tipoA],
                 ['tipo' => 'tipo_b', 'opcao' => 'sim'],
-                ['tipo' => 'tipo_c', 'opcao' => 'basico'],
+                ['tipo' => 'tipo_c', 'opcao' => 'superficial'],
             ],
         ];
     }

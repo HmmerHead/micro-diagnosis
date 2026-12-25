@@ -33,7 +33,7 @@ return new class extends Migration
         $tipos = [
             [
                 'code' => 'tipo_a',
-                'label' => 'Tipo A',
+                'label' => 'Flora',
                 'opcoes' => [
                     ['code' => '1', 'label' => '1'],
                     ['code' => '2', 'label' => '2'],
@@ -42,7 +42,7 @@ return new class extends Migration
             ],
             [
                 'code' => 'tipo_b',
-                'label' => 'Tipo B',
+                'label' => 'Candidiase',
                 'opcoes' => [
                     ['code' => 'sim', 'label' => 'Sim'],
                     ['code' => 'nao', 'label' => 'Não'],
@@ -50,11 +50,11 @@ return new class extends Migration
             ],
             [
                 'code' => 'tipo_c',
-                'label' => 'Tipo C',
+                'label' => 'Célula',
                 'opcoes' => [
-                    ['code' => 'basico', 'label' => 'Básico'],
-                    ['code' => 'simples', 'label' => 'Simples'],
-                    ['code' => 'intermediario', 'label' => 'Intermediário'],
+                    ['code' => 'superficial', 'label' => 'Superficial'],
+                    ['code' => 'intermediaria', 'label' => 'Intermediária'],
+                    ['code' => 'profunda', 'label' => 'Profunda'],
                 ],
             ],
         ];

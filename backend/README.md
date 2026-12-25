@@ -16,8 +16,9 @@ dentro de `app/Modules`.
 
 Em `local` e `testing`, `DatabaseSeeder` cria a conta
 `medico@example.com` antes de executar o seeder de pacientes. O médico recebe
-50 registros de demonstração vinculados pelo `doctor_id`, três categorias de
-tipo, oito opções e uma avaliação inicial por paciente. A execução repetida
+50 registros de demonstração vinculados pelo `doctor_id`, três categorias
+(`Flora`, `Candidiase` e `Célula`), oito opções e uma avaliação inicial por
+paciente. A execução repetida
 atualiza os mesmos nomes de exemplo, sem duplicá-los; pacientes reais
 vinculados ao médico não são removidos. Os seeders de demonstração não
 executam em `production`.

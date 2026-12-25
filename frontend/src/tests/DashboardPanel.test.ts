@@ -22,16 +22,16 @@ function pacient(id: number, name: string, age: number) {
         created_at: '2026-01-10T10:00:00Z',
         tipos: [
           {
-            tipo: { code: 'tipo_a', label: 'Tipo A' },
+            tipo: { code: 'tipo_a', label: 'Flora' },
             opcao: { code: '1', label: '1' },
           },
           {
-            tipo: { code: 'tipo_b', label: 'Tipo B' },
+            tipo: { code: 'tipo_b', label: 'Candidiase' },
             opcao: { code: 'sim', label: 'Sim' },
           },
           {
-            tipo: { code: 'tipo_c', label: 'Tipo C' },
-            opcao: { code: 'basico', label: 'Básico' },
+            tipo: { code: 'tipo_c', label: 'Célula' },
+            opcao: { code: 'superficial', label: 'Superficial' },
           },
         ],
       },
@@ -44,7 +44,7 @@ const dashboard = {
   ranking_por_tipo: [
     {
       tipo: 'tipo_a',
-      label: 'Tipo A',
+      label: 'Flora',
       opcoes: [
         { opcao: '1', label: '1', total: 3, posicao: 1 },
         { opcao: '3', label: '3', total: 1, posicao: 2 },
@@ -53,7 +53,7 @@ const dashboard = {
     },
     {
       tipo: 'tipo_b',
-      label: 'Tipo B',
+      label: 'Candidiase',
       opcoes: [
         { opcao: 'sim', label: 'Sim', total: 4, posicao: 1 },
         { opcao: 'nao', label: 'Não', total: 1, posicao: 2 },
@@ -61,13 +61,18 @@ const dashboard = {
     },
     {
       tipo: 'tipo_c',
-      label: 'Tipo C',
+      label: 'Célula',
       opcoes: [
-        { opcao: 'basico', label: 'Básico', total: 3, posicao: 1 },
-        { opcao: 'simples', label: 'Simples', total: 1, posicao: 2 },
+        { opcao: 'superficial', label: 'Superficial', total: 3, posicao: 1 },
         {
-          opcao: 'intermediario',
-          label: 'Intermediário',
+          opcao: 'intermediaria',
+          label: 'Intermediária',
+          total: 1,
+          posicao: 2,
+        },
+        {
+          opcao: 'profunda',
+          label: 'Profunda',
           total: 1,
           posicao: 3,
         },
@@ -111,7 +116,7 @@ it('composes independent grouped dashboard cards and distributions', async () =>
   ).toHaveLength(8)
   expect(
     wrapper.get('[aria-label="Pacientes por avaliação"]').text(),
-  ).toContain('Tipo A: 1')
+  ).toContain('Flora: 1')
   expect(
     wrapper.findAll('.dashboard-pacient-list-items .panel-item-card'),
   ).toHaveLength(2)

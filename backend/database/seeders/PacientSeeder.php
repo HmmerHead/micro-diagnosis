@@ -36,8 +36,10 @@ class PacientSeeder extends Seeder
                     'name' => $name,
                 ],
                 [
-                    'age' => fake()->numberBetween(18, 90),
-                    'observation' => fake()->optional(0.65)->sentence(),
+                    'age' => random_int(18, 90),
+                    'observation' => random_int(1, 100) <= 65
+                        ? 'Paciente de demonstração.'
+                        : null,
                 ],
             );
 
@@ -46,12 +48,14 @@ class PacientSeeder extends Seeder
             }
 
             $avaliacaoService->create($pacient, $doctor, [
-                'evaluated_at' => now()->subDays(fake()->numberBetween(0, 365))->toDateString(),
-                'observation' => fake()->optional(0.5)->sentence(),
+                'evaluated_at' => now()->subDays(random_int(0, 365))->toDateString(),
+                'observation' => random_int(0, 1) === 1
+                    ? 'Avaliação inicial de demonstração.'
+                    : null,
                 'tipos' => $tipos
                     ->map(fn (PacientTipo $tipo): array => [
                         'tipo' => $tipo->code,
-                        'opcao' => fake()->randomElement($tipo->opcoes->pluck('code')->all()),
+                        'opcao' => $tipo->opcoes->random()->code,
                     ])
                     ->values()
                     ->all(),

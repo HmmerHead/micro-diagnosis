@@ -31,6 +31,21 @@ class PacientSeederTest extends TestCase
             ['tipo_a', 'tipo_b', 'tipo_c'],
             PacientTipo::query()->orderBy('position')->pluck('code')->all(),
         );
+        $this->assertEquals(
+            ['Flora', 'Candidiase', 'Célula'],
+            PacientTipo::query()->orderBy('position')->pluck('label')->all(),
+        );
+        $this->assertEquals(
+            ['superficial', 'intermediaria', 'profunda'],
+            PacientTipo::query()
+                ->where('code', 'tipo_c')
+                ->firstOrFail()
+                ->opcoes()
+                ->where('is_active', true)
+                ->orderBy('position')
+                ->pluck('code')
+                ->all(),
+        );
     }
 
     public function test_seed_can_be_repeated_without_creating_duplicate_pacients(): void

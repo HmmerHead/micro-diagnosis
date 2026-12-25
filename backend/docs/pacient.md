@@ -28,12 +28,12 @@ opção para cada tipo ativo.
 
 Dados iniciais:
 
-- Tipo A: `1`, `2`, `3`;
-- Tipo B: `Sim`, `Não`;
-- Tipo C: `Básico`, `Simples`, `Intermediário`.
+- Flora: `1`, `2`, `3`;
+- Candidiase: `Sim`, `Não`;
+- Célula: `Superficial`, `Intermediária`, `Profunda`.
 
 O frontend obtém essa configuração por `GET /api/v1/pacient-tipos`. Códigos são
-estáveis (`tipo_a`, `sim`, `basico`) e rótulos podem mudar futuramente.
+estáveis (`tipo_a`, `sim`, `superficial`) e rótulos podem mudar futuramente.
 
 ## Avaliações e correções
 
@@ -59,7 +59,7 @@ não muda o que foi registrado anteriormente.
   "tipos": [
     { "tipo": "tipo_a", "opcao": "1" },
     { "tipo": "tipo_b", "opcao": "sim" },
-    { "tipo": "tipo_c", "opcao": "basico" }
+    { "tipo": "tipo_c", "opcao": "superficial" }
   ]
 }
 ```

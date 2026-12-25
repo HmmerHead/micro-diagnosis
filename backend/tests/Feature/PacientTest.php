@@ -220,7 +220,7 @@ class PacientTest extends TestCase
             'tipos' => [
                 ['tipo' => 'tipo_a', 'opcao' => $tipoA],
                 ['tipo' => 'tipo_b', 'opcao' => 'sim'],
-                ['tipo' => 'tipo_c', 'opcao' => 'basico'],
+                ['tipo' => 'tipo_c', 'opcao' => 'superficial'],
             ],
         ];
     }
