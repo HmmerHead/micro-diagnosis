@@ -1,0 +1,48 @@
+.evaluation-history-list {
+  display: grid;
+  gap: var(--space-medium);
+}
+
+.evaluation-history-list-help {
+  display: grid;
+  gap: var(--space-small);
+  font-size: var(--font-size-small);
+}
+
+.evaluation-history-list-help p {
+  margin: 0;
+}
+
+.evaluation-history-list-item,
+.evaluation-history-list-version {
+  min-width: 0;
+  padding: var(--space-medium);
+  overflow-wrap: anywhere;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-control);
+}
+
+.evaluation-history-list-actions,
+.evaluation-history-list-versions {
+  margin-top: var(--space-medium);
+}
+
+.evaluation-history-list-versions {
+  display: grid;
+  gap: var(--space-small);
+  padding: 0;
+  list-style: none;
+}
+
+.evaluation-history-list-version {
+  background: var(--color-background);
+}
+
+.evaluation-revision {
+  display: grid;
+  gap: var(--space-small);
+}
+
+.evaluation-revision-date {
+  margin: 0;
+}

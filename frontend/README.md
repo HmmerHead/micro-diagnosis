@@ -73,6 +73,8 @@ docs/
 - `src/components/DashboardTypeDistribution.vue`: distribuições por categoria de tipo;
 - `src/components/DashboardRanking.vue`: ranking agrupado de opções;
 - `src/components/DashboardPacientList.vue`: lista com a combinação vigente;
+- `src/components/EvaluationHistoryList.vue`: histórico de avaliações e ações de correção e versões;
+- `src/components/EvaluationRevision.vue`: apresentação compartilhada das versões de avaliação;
 - `src/components/PaginationControls.vue`: navegação entre páginas;
 - `src/components/PaginationFeedback.vue`: carregamento, falhas e repetição de paginação;
 - `src/components/DonutChart.vue`: gráfico circular genérico com legenda acessível;
@@ -94,6 +96,11 @@ O cadastro busca tipos e opções da API e monta as combinações dinamicamente.
 A observação geral do paciente é separada da observação de cada avaliação. A
 interface também permite registrar novas avaliações, corrigir uma avaliação
 com motivo e consultar sua linha do tempo sem duplicar eventos clínicos.
+
+A área de pacientes tem telas internas para listagem, cadastro, central do
+paciente, edição, avaliação e histórico. A lista mantém os filtros e a página
+ao voltar; a central reúne as ações do paciente. A exclusão está disponível
+na lista e na central, sempre com confirmação. As telas não alteram a URL.
 
 `DashboardSection` fornece a estrutura reutilizável de um cartão. `DonutChart`
 aceita uma lista de segmentos com rótulo, valor e cor, normaliza valores

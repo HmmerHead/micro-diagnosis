@@ -126,7 +126,7 @@ it('keeps the current list visible and retries a failed patient page', async () 
   wrapper.unmount()
 })
 
-it('highlights and fills the patient currently being edited', async () => {
+it('opens the patient center and edits the selected patient', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
@@ -141,10 +141,22 @@ it('highlights and fills the patient currently being edited', async () => {
     .findAll('button')[0]
     .trigger('click')
 
-  const item = wrapper.get('.panel-item-card')
-  expect(item.classes()).toContain('panel-item-card-active')
-  expect(item.attributes('aria-current')).toBe('true')
-  expect(item.get('.pacient-editing-label').text()).toBe('Em edição')
+  expect(wrapper.find('[aria-label="Lista de pacientes"]').exists()).toBe(false)
+  expect(wrapper.get('#pacient-central-title').text()).toBe('Ana')
+  expect(wrapper.text()).toContain('Tipo A: 1')
+  expect(
+    wrapper
+      .get('.pacient-manager-heading button[aria-label="Voltar à lista"] svg')
+      .attributes('aria-hidden'),
+  ).toBe('true')
+  expect(
+    wrapper
+      .get('.pacient-central-actions button[aria-label="Excluir paciente"] svg')
+      .attributes('aria-hidden'),
+  ).toBe('true')
+  await wrapper
+    .get('.pacient-manager-editor .panel-actions button')
+    .trigger('click')
   expect(wrapper.get<HTMLInputElement>('#pacient-name').element.value).toBe(
     'Ana',
   )
@@ -160,10 +172,7 @@ it('highlights and fills the patient currently being edited', async () => {
     )
     .trigger('click')
 
-  expect(wrapper.get('.panel-item-card').classes()).not.toContain(
-    'panel-item-card-active',
-  )
-  expect(wrapper.get('.pacient-manager-editor h3').text()).toBe('Novo paciente')
+  expect(wrapper.get('#pacient-central-title').text()).toBe('Ana')
   wrapper.unmount()
 })
 
@@ -179,7 +188,7 @@ it('only deletes a patient after explicit confirmation', async () => {
 
   const deleteButton = wrapper
     .get('[aria-label="Lista de pacientes"]')
-    .findAll('button')[3]
+    .findAll('button')[1]
   await deleteButton.trigger('click')
 
   const confirmation = wrapper.get('[role="alertdialog"]')
@@ -245,6 +254,16 @@ it('preserves and clears dynamic patient filters while changing pages', async ()
   const nextPageUrl = new URL(String(nextPageCall?.[0]), 'http://localhost')
   expect(nextPageUrl.searchParams.getAll('tipos[tipo_a][]')).toEqual(['2', '3'])
 
+  await wrapper.get('[aria-label="Lista de pacientes"] button').trigger('click')
+  await wrapper.get('button[aria-label="Voltar à lista"]').trigger('click')
+  expect(
+    wrapper.get<HTMLInputElement>('form[aria-label="Filtrar pacientes"] input')
+      .element.value,
+  ).toBe('Ana')
+  expect(wrapper.get('[aria-label="Paginação de pacientes"]').text()).toContain(
+    '2',
+  )
+
   await wrapper
     .get('form[aria-label="Filtrar pacientes"]')
     .findAll('button')[1]
@@ -265,6 +284,10 @@ it('renders a dynamic initial evaluation in the patient form', async () => {
   const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
   await flushPromises()
 
+  expect(wrapper.find('#pacient-name').exists()).toBe(false)
+  await wrapper
+    .get('.pacient-manager-list > .panel-actions button')
+    .trigger('click')
   await wrapper.get('#pacient-name').setValue('Caio')
   await wrapper.get('#pacient-age').setValue('8')
   await wrapper.get('#pacient-tipo-tipo_a').setValue('3')
@@ -295,6 +318,7 @@ it('registers a correction for the same evaluation', async () => {
     if (url === '/api/v1/pacient-tipos') return response(tipos)
     if (url.endsWith('/tipo-avaliacoes') && options?.method !== 'POST')
       return response(historyPage)
+    if (url === '/api/v1/pacients/1') return response(pacient)
     if (options?.method === 'POST')
       return response(pacient.tipo_avaliacao_atual)
     return response(firstPage)
@@ -305,7 +329,10 @@ it('registers a correction for the same evaluation', async () => {
 
   await wrapper
     .get('[aria-label="Lista de pacientes"]')
-    .findAll('button')[2]
+    .findAll('button')[0]
+    .trigger('click')
+  await wrapper
+    .findAll('.pacient-manager-editor .panel-actions button')[2]
     .trigger('click')
   await flushPromises()
   await wrapper
@@ -325,6 +352,118 @@ it('registers a correction for the same evaluation', async () => {
   const payload = JSON.parse(String(correction?.[1]?.body))
   expect(payload.correction_reason).toBe('Tipo informado incorretamente')
   expect(payload.tipos[0]).toEqual({ tipo: 'tipo_a', opcao: '2' })
+  expect(wrapper.find('[aria-label="Histórico de avaliações"]').exists()).toBe(
+    true,
+  )
+  expect(wrapper.find('#correction-reason').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('saves general data and returns to the updated patient center', async () => {
+  const updated = { ...pacient, name: 'Ana Maria' }
+  const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === '/api/v1/pacient-tipos') return response(tipos)
+    if (options?.method === 'PATCH') return response(updated)
+    return response(firstPage)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+  await wrapper.get('[aria-label="Lista de pacientes"] button').trigger('click')
+  await wrapper
+    .get('.pacient-manager-editor .panel-actions button')
+    .trigger('click')
+  await wrapper.get('#pacient-name').setValue('Ana Maria')
+  await wrapper.get('.pacient-manager-editor form').trigger('submit')
+  await flushPromises()
+
+  const patch = fetchMock.mock.calls.find(
+    ([, options]) => options?.method === 'PATCH',
+  )
+  expect(patch?.[0]).toBe('/api/v1/pacients/1')
+  expect(JSON.parse(String(patch?.[1]?.body))).toEqual({
+    name: 'Ana Maria',
+    age: 30,
+    observation: 'Observação geral.',
+  })
+  expect(wrapper.get('#pacient-central-title').text()).toBe('Ana Maria')
+  wrapper.unmount()
+})
+
+it('confirms deletion from the patient center and returns to the list', async () => {
+  const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === '/api/v1/pacient-tipos') return response(tipos)
+    if (options?.method === 'DELETE') return { ok: true, status: 204 }
+    return response(firstPage)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+  await wrapper.get('[aria-label="Lista de pacientes"] button').trigger('click')
+  await wrapper.get('button[aria-label="Excluir paciente"]').trigger('click')
+  expect(
+    fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE'),
+  ).toBe(false)
+  await wrapper
+    .get('[role="alertdialog"]')
+    .findAll('button')[1]
+    .trigger('click')
+  await flushPromises()
+  expect(
+    fetchMock.mock.calls.filter(([, options]) => options?.method === 'DELETE'),
+  ).toHaveLength(1)
+  expect(wrapper.find('[aria-label="Lista de pacientes"]').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+it('saves a new evaluation once and retries a failed patient refresh without resubmitting', async () => {
+  let detailAttempts = 0
+  const updated = {
+    ...pacient,
+    tipo_avaliacao_atual: {
+      ...pacient.tipo_avaliacao_atual,
+      revisao_atual: { ...revision, observation: 'Nova avaliação.' },
+    },
+  }
+  const fetchMock = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url === '/api/v1/pacient-tipos') return response(tipos)
+    if (url === '/api/v1/pacients/1') {
+      detailAttempts += 1
+      return detailAttempts === 1 ? response({}, 500) : response(updated)
+    }
+    if (options?.method === 'POST')
+      return response(updated.tipo_avaliacao_atual)
+    return response(firstPage)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+  await wrapper.get('[aria-label="Lista de pacientes"] button').trigger('click')
+  await wrapper
+    .findAll('.pacient-manager-editor .panel-actions button')[1]
+    .trigger('click')
+  expect(wrapper.get('.pacient-evaluation-panel h3').text()).toBe(
+    'Nova avaliação de Ana',
+  )
+  expect(wrapper.find('[aria-label="Histórico de avaliações"]').exists()).toBe(
+    false,
+  )
+  expect(
+    wrapper.get<HTMLSelectElement>('#evaluation-tipo-tipo_a').element.value,
+  ).toBe('1')
+  await wrapper.get('#evaluation-observation').setValue('Nova avaliação.')
+  await wrapper.get('.pacient-evaluation-panel form').trigger('submit')
+  await flushPromises()
+
+  expect(wrapper.get('[role="alert"]').text()).toContain('Avaliação salva')
+  expect(wrapper.find('.pacient-evaluation-panel form').exists()).toBe(false)
+  await wrapper.get('[role="alert"] button').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  expect(wrapper.text()).toContain('Nova avaliação.')
+  expect(
+    fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST'),
+  ).toHaveLength(1)
   wrapper.unmount()
 })
 
@@ -361,9 +500,40 @@ it('shows immutable revisions for one evaluation', async () => {
 
   await wrapper
     .get('[aria-label="Lista de pacientes"]')
-    .findAll('button')[2]
+    .findAll('button')[0]
+    .trigger('click')
+  await wrapper
+    .findAll('.pacient-manager-editor .panel-actions button')[2]
     .trigger('click')
   await flushPromises()
+  expect(
+    wrapper
+      .find('.pacient-manager-heading button[aria-label="Voltar ao paciente"]')
+      .exists(),
+  ).toBe(true)
+  expect(
+    wrapper.get('#pacient-evaluations-title').element.nextElementSibling
+      ?.textContent,
+  ).toContain('Nova avaliação')
+  expect(wrapper.get('#evaluation-correction-help').text()).toContain(
+    'preservando as versões anteriores',
+  )
+  expect(wrapper.get('#evaluation-versions-help').text()).toContain(
+    'sem alterar a avaliação',
+  )
+  const versionsButton = wrapper
+    .get('[aria-label="Histórico de avaliações"]')
+    .findAll('button')[1]
+  expect(versionsButton.attributes('aria-describedby')).toBe(
+    'evaluation-versions-help',
+  )
+  expect(
+    wrapper
+      .get('[aria-label="Histórico de avaliações"]')
+      .get('button')
+      .attributes('aria-describedby'),
+  ).toBe('evaluation-correction-help')
+  expect(versionsButton.attributes('aria-expanded')).toBe('false')
   await wrapper
     .get('[aria-label="Histórico de avaliações"]')
     .findAll('button')[1]
@@ -374,8 +544,112 @@ it('shows immutable revisions for one evaluation', async () => {
     'Versão 2',
   )
   expect(wrapper.get('[aria-label="Versões da avaliação"]').text()).toContain(
-    'Correção da opção',
+    'Motivo da correção: Correção da opção',
   )
+  expect(versionsButton.attributes('aria-expanded')).toBe('true')
+  expect(wrapper.get('[aria-label="Versões da avaliação"]').text()).toContain(
+    'Data da avaliação: 2026-01-10',
+  )
+  expect(wrapper.get('[aria-label="Versões da avaliação"]').text()).toContain(
+    'Observação: Primeira avaliação.',
+  )
+  expect(wrapper.get('[aria-label="Versões da avaliação"]').text()).toContain(
+    'Tipo A: 1',
+  )
+  await versionsButton.trigger('click')
+  expect(versionsButton.attributes('aria-expanded')).toBe('false')
+  await wrapper.get('button[aria-label="Voltar ao paciente"]').trigger('click')
+  expect(wrapper.get('#pacient-central-title').text()).toBe('Ana')
+  wrapper.unmount()
+})
+
+it('keeps the history visible and retries a failed versions request', async () => {
+  let detailAttempts = 0
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url === '/api/v1/pacient-tipos') return response(tipos)
+    if (url.endsWith('/tipo-avaliacoes'))
+      return response({
+        data: [pacient.tipo_avaliacao_atual],
+        current_page: 1,
+        last_page: 1,
+        per_page: 20,
+        total: 1,
+      })
+    if (url.endsWith('/tipo-avaliacoes/10')) {
+      detailAttempts += 1
+      return detailAttempts === 1
+        ? response({}, 500)
+        : response({ ...pacient.tipo_avaliacao_atual, revisoes: [revision] })
+    }
+    return response(firstPage)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+  await wrapper.get('[aria-label="Lista de pacientes"] button').trigger('click')
+  await wrapper
+    .findAll('.pacient-manager-editor .panel-actions button')[2]
+    .trigger('click')
+  await flushPromises()
+  await wrapper
+    .get('[aria-label="Histórico de avaliações"]')
+    .findAll('button')[1]
+    .trigger('click')
+  expect(wrapper.find('[aria-label="Histórico de avaliações"]').exists()).toBe(
+    true,
+  )
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toContain('Não foi possível')
+  await wrapper.get('[role="alert"] button').trigger('click')
+  await flushPromises()
+  expect(detailAttempts).toBe(2)
+  expect(wrapper.get('[aria-label="Versões da avaliação"]').text()).toContain(
+    'Versão 1',
+  )
+  wrapper.unmount()
+})
+
+it('retries the requested history page after a pagination failure', async () => {
+  let attempts = 0
+  const history = {
+    data: [pacient.tipo_avaliacao_atual],
+    current_page: 1,
+    last_page: 2,
+    per_page: 1,
+    total: 2,
+  }
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url === '/api/v1/pacient-tipos') return response(tipos)
+    if (url.endsWith('/tipo-avaliacoes?page=2')) {
+      attempts += 1
+      return attempts === 1
+        ? response({}, 500)
+        : response({ ...history, current_page: 2 })
+    }
+    if (url.endsWith('/tipo-avaliacoes')) return response(history)
+    return response(firstPage)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+  await wrapper.get('[aria-label="Lista de pacientes"] button').trigger('click')
+  await wrapper
+    .findAll('.pacient-manager-editor .panel-actions button')[2]
+    .trigger('click')
+  await flushPromises()
+  await wrapper
+    .get('[aria-label="Paginação de avaliações"]')
+    .findAll('button')[1]
+    .trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toContain('Não foi possível')
+  await wrapper.get('[role="alert"] button').trigger('click')
+  await flushPromises()
+  expect(attempts).toBe(2)
+  expect(
+    wrapper.get('[aria-label="Paginação de avaliações"]').text(),
+  ).toContain('2')
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   wrapper.unmount()
 })
 

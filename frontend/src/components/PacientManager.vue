@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
   apiRequest,
   type CreatePacientInput,
@@ -15,11 +15,21 @@ import PaginationFeedback from './PaginationFeedback.vue'
 import PaginationControls from './PaginationControls.vue'
 import ListFilterBar from './ListFilterBar.vue'
 import CollapsibleList from './CollapsibleList.vue'
+import EvaluationHistoryList from './EvaluationHistoryList.vue'
 import { useListQuery } from '../composables/useListQuery'
 import { emptyPacientFilters, pacientFilterFields } from '../pacient-filters'
 
 const props = defineProps<{ token: string }>()
 
+type PacientView =
+  'list' | 'create' | 'central' | 'edit' | 'evaluation' | 'history'
+
+const view = ref<PacientView>('list')
+const screenTitle = ref<HTMLElement | null>(null)
+const selectedPacient = ref<Pacient | null>(null)
+const pacientRefreshError = ref('')
+const pacientRefreshBusy = ref(false)
+const listNeedsRefresh = ref(false)
 const pagination = ref<Paginated<Pacient>>({
   data: [],
   current_page: 1,
@@ -46,6 +56,7 @@ const filterFields = computed(() => pacientFilterFields(typeDefinitions.value))
 const evaluationPacient = ref<Pacient | null>(null)
 const evaluations = ref<PacientTipoAvaliacao[]>([])
 const evaluationPage = ref(1)
+const evaluationRequestedPage = ref(1)
 const evaluationLastPage = ref(1)
 const evaluationTotal = ref(0)
 const expandedEvaluationId = ref<number | null>(null)
@@ -58,6 +69,7 @@ const evaluationSelections = ref<Record<string, string>>({})
 const evaluationBusy = ref(false)
 const evaluationHistoryBusy = ref(false)
 const evaluationError = ref('')
+const failedRevision = ref<PacientTipoAvaliacao | null>(null)
 const {
   filters,
   requestedPage,
@@ -118,11 +130,13 @@ function resetEvaluationPanel() {
   evaluationMode.value = null
   correctingEvaluationId.value = null
   evaluationPage.value = 1
+  evaluationRequestedPage.value = 1
   evaluationLastPage.value = 1
   evaluationTotal.value = 0
   expandedEvaluationId.value = null
   correctionReason.value = ''
   evaluationError.value = ''
+  failedRevision.value = null
 }
 
 async function run(action: () => Promise<void>) {
@@ -192,13 +206,71 @@ async function clearListingFilters() {
   await loadPage(1)
 }
 
-function edit(pacient: Pacient) {
+function openPacient(pacient: Pacient) {
   resetEvaluationPanel()
   pendingDeletion.value = null
+  error.value = ''
+  selectedPacient.value = pacient
+  pacientRefreshError.value = ''
+  view.value = 'central'
+}
+
+async function showList() {
+  pendingDeletion.value = null
+  error.value = ''
+  selectedPacient.value = null
+  resetForm()
+  resetEvaluationPanel()
+  view.value = 'list'
+  if (listNeedsRefresh.value) {
+    listNeedsRefresh.value = false
+    await loadPage()
+  }
+}
+
+function startCreate() {
+  resetForm()
+  pendingDeletion.value = null
+  error.value = ''
+  view.value = 'create'
+}
+
+function cancelEdit() {
+  error.value = ''
+  resetForm()
+  view.value = 'central'
+}
+
+function edit(pacient: Pacient) {
+  error.value = ''
   editingId.value = pacient.id
   name.value = pacient.name
   age.value = pacient.age
   observation.value = pacient.observation ?? ''
+  view.value = 'edit'
+}
+
+async function refreshPacient() {
+  const pacient = selectedPacient.value
+  if (!pacient) return
+  pacientRefreshBusy.value = true
+  pacientRefreshError.value = ''
+  try {
+    const updated = await apiRequest<Pacient>(`/pacients/${pacient.id}`)
+    if (selectedPacient.value?.id === pacient.id) {
+      selectedPacient.value = updated
+      evaluationPacient.value = updated
+    }
+  } catch (cause) {
+    if (selectedPacient.value?.id === pacient.id) {
+      pacientRefreshError.value =
+        cause instanceof Error
+          ? cause.message
+          : 'Não foi possível atualizar o paciente.'
+    }
+  } finally {
+    pacientRefreshBusy.value = false
+  }
 }
 
 function evaluationPayload(
@@ -236,17 +308,22 @@ const save = () =>
           ),
         }
 
-    await apiRequest<Pacient>(
+    const saved = await apiRequest<Pacient>(
       editing ? `/pacients/${editingId.value}` : '/pacients',
       { method: editing ? 'PATCH' : 'POST', token: props.token, body },
     )
     resetForm()
-    await loadPage()
+    listNeedsRefresh.value = true
+    selectedPacient.value = saved
+    pacientRefreshError.value = ''
+    view.value = 'central'
   })
 
 async function loadEvaluationHistory(pacient: Pacient, page = 1) {
   evaluationHistoryBusy.value = true
   evaluationError.value = ''
+  evaluationRequestedPage.value = page
+  failedRevision.value = null
   try {
     const response = await apiRequest<Paginated<PacientTipoAvaliacao>>(
       `/patients/${pacient.id}/tipo-avaliacoes${page > 1 ? `?page=${page}` : ''}`,
@@ -270,10 +347,11 @@ async function openEvaluationHistory(pacient: Pacient) {
   evaluationPacient.value = pacient
   evaluationMode.value = null
   correctingEvaluationId.value = null
+  view.value = 'history'
   await loadEvaluationHistory(pacient, 1)
 }
 
-async function startNewEvaluation(pacient: Pacient) {
+function startNewEvaluation(pacient: Pacient) {
   evaluationPacient.value = pacient
   evaluationMode.value = 'new'
   correctingEvaluationId.value = null
@@ -283,7 +361,8 @@ async function startNewEvaluation(pacient: Pacient) {
   evaluationSelections.value = selectionsFromRevision(
     pacient.tipo_avaliacao_atual?.revisao_atual,
   )
-  await loadEvaluationHistory(pacient)
+  evaluationError.value = ''
+  view.value = 'evaluation'
 }
 
 function startCorrection(avaliacao: PacientTipoAvaliacao) {
@@ -296,6 +375,15 @@ function startCorrection(avaliacao: PacientTipoAvaliacao) {
   evaluationObservation.value = revision.observation ?? ''
   correctionReason.value = ''
   evaluationSelections.value = selectionsFromRevision(revision)
+  evaluationError.value = ''
+  view.value = 'evaluation'
+}
+
+function cancelEvaluation() {
+  view.value = evaluationMode.value === 'correct' ? 'history' : 'central'
+  evaluationMode.value = null
+  correctingEvaluationId.value = null
+  evaluationError.value = ''
 }
 
 async function toggleEvaluationRevisions(avaliacao: PacientTipoAvaliacao) {
@@ -308,6 +396,8 @@ async function toggleEvaluationRevisions(avaliacao: PacientTipoAvaliacao) {
   }
 
   evaluationError.value = ''
+  failedRevision.value = null
+  evaluationHistoryBusy.value = true
   try {
     const detail = await apiRequest<PacientTipoAvaliacao>(
       `/patients/${pacient.id}/tipo-avaliacoes/${avaliacao.id}`,
@@ -317,10 +407,24 @@ async function toggleEvaluationRevisions(avaliacao: PacientTipoAvaliacao) {
     )
     expandedEvaluationId.value = avaliacao.id
   } catch (cause) {
+    failedRevision.value = avaliacao
     evaluationError.value =
       cause instanceof Error
         ? cause.message
         : 'Não foi possível carregar as versões.'
+  } finally {
+    evaluationHistoryBusy.value = false
+  }
+}
+
+async function retryEvaluationHistory() {
+  if (failedRevision.value) {
+    await toggleEvaluationRevisions(failedRevision.value)
+  } else if (evaluationPacient.value) {
+    await loadEvaluationHistory(
+      evaluationPacient.value,
+      evaluationRequestedPage.value,
+    )
   }
 }
 
@@ -352,9 +456,17 @@ const saveEvaluation = () =>
         body,
       })
 
+      const returnToHistory = evaluationMode.value === 'correct'
       evaluationMode.value = null
       correctingEvaluationId.value = null
-      await Promise.all([loadPage(), loadEvaluationHistory(pacient)])
+      listNeedsRefresh.value = true
+      view.value = returnToHistory ? 'history' : 'central'
+      await Promise.all([
+        refreshPacient(),
+        ...(returnToHistory
+          ? [loadEvaluationHistory(pacient, evaluationPage.value)]
+          : []),
+      ])
     } catch (cause) {
       evaluationError.value =
         cause instanceof Error ? cause.message : 'Erro inesperado.'
@@ -388,23 +500,52 @@ const remove = (pacient: Pacient) =>
     })
     pendingDeletion.value = null
     deletionTrigger.value = null
-    if (editingId.value === pacient.id) resetForm()
-    if (evaluationPacient.value?.id === pacient.id) resetEvaluationPanel()
-    await loadPage()
+    listNeedsRefresh.value = true
+    if (view.value === 'central') {
+      await showList()
+    } else {
+      listNeedsRefresh.value = false
+      await loadPage()
+    }
   })
 
 onMounted(async () => {
   await Promise.all([loadTypeDefinitions(), loadPage(1)])
 })
+
+watch(view, async () => {
+  await nextTick()
+  screenTitle.value?.focus()
+})
 </script>
 
 <template>
   <section class="panel pacient-manager" aria-labelledby="pacients-title">
-    <h2 id="pacients-title">Pacientes</h2>
+    <div class="pacient-manager-heading">
+      <button
+        v-if="view === 'central' || view === 'history'"
+        type="button"
+        class="panel-secondary pacient-manager-icon-button"
+        :aria-label="view === 'central' ? 'Voltar à lista' : 'Voltar ao paciente'"
+        :title="view === 'central' ? 'Voltar à lista' : 'Voltar ao paciente'"
+        :disabled="busy || pacientRefreshBusy || evaluationHistoryBusy || !!pendingDeletion"
+        @click="view === 'central' ? showList() : (view = 'central')"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M19 12H5m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+        </svg>
+      </button>
+      <h2 id="pacients-title">Pacientes</h2>
+    </div>
+    <p v-if="error" class="panel-notice" role="alert">{{ error }}</p>
 
     <div class="pacient-manager-layout">
-      <section class="pacient-manager-list" aria-labelledby="pacients-list-title">
-        <h3 id="pacients-list-title">Pacientes cadastrados</h3>
+      <section v-if="view === 'list'" class="pacient-manager-list" aria-labelledby="pacients-list-title">
+        <h3 id="pacients-list-title" ref="screenTitle" tabindex="-1">Pacientes cadastrados</h3>
+        <div class="panel-actions">
+          <button type="button" :disabled="busy" @click="startCreate">Novo paciente</button>
+        </div>
+        <p v-if="typesError" class="panel-notice" role="alert">{{ typesError }}</p>
 
         <CollapsibleList label="pacientes cadastrados">
           <ListFilterBar
@@ -438,8 +579,6 @@ onMounted(async () => {
               v-for="pacient in pagination.data"
               :key="pacient.id"
               class="panel-item-card"
-              :class="{ 'panel-item-card-active': editingId === pacient.id }"
-              :aria-current="editingId === pacient.id ? 'true' : undefined"
             >
               <div class="panel-item-content">
                 <span class="panel-item-avatar" aria-hidden="true">
@@ -448,12 +587,6 @@ onMounted(async () => {
                 <div class="panel-item-main">
                   <div class="panel-item-title">
                     <strong>{{ pacient.name }}</strong>
-                    <span
-                      v-if="editingId === pacient.id"
-                      class="pacient-editing-label"
-                    >
-                      Em edição
-                    </span>
                   </div>
                   <div class="panel-item-metadata">
                     <span>{{ pacient.age }} anos</span>
@@ -477,26 +610,9 @@ onMounted(async () => {
                   type="button"
                   class="panel-secondary"
                   :disabled="busy || paginationBusy"
-                  :aria-pressed="editingId === pacient.id"
-                  @click="edit(pacient)"
+                  @click="openPacient(pacient)"
                 >
-                  {{ editingId === pacient.id ? 'Editando' : 'Editar' }}
-                </button>
-                <button
-                  type="button"
-                  class="panel-secondary"
-                  :disabled="busy || typesLoading || typesError !== ''"
-                  @click="startNewEvaluation(pacient)"
-                >
-                  Nova avaliação
-                </button>
-                <button
-                  type="button"
-                  class="panel-secondary"
-                  :disabled="evaluationHistoryBusy"
-                  @click="openEvaluationHistory(pacient)"
-                >
-                  Histórico
+                  Acessar paciente
                 </button>
                 <button
                   type="button"
@@ -551,9 +667,45 @@ onMounted(async () => {
         </CollapsibleList>
       </section>
 
-      <div class="pacient-manager-editor">
+      <section v-if="view === 'central' && selectedPacient" class="pacient-manager-editor" aria-labelledby="pacient-central-title">
+        <h3 id="pacient-central-title" ref="screenTitle" tabindex="-1">{{ selectedPacient.name }}</h3>
+        <p>{{ selectedPacient.age }} anos</p>
+        <p v-if="selectedPacient.observation">{{ selectedPacient.observation }}</p>
+        <h4>Avaliação atual</h4>
+        <div v-if="selectedPacient.tipo_avaliacao_atual?.revisao_atual" class="panel-item-metadata">
+          <span>{{ selectedPacient.tipo_avaliacao_atual.revisao_atual.evaluated_at }}</span>
+          <span v-for="selection in selectedPacient.tipo_avaliacao_atual.revisao_atual.tipos" :key="selection.tipo.code">
+            {{ selection.tipo.label }}: {{ selection.opcao.label }}
+          </span>
+        </div>
+        <p v-else class="panel-muted">Nenhuma avaliação disponível.</p>
+        <p v-if="selectedPacient.tipo_avaliacao_atual?.revisao_atual?.observation" class="panel-muted">
+          {{ selectedPacient.tipo_avaliacao_atual.revisao_atual.observation }}
+        </p>
+        <div class="panel-actions pacient-central-actions">
+          <button type="button" class="panel-secondary" :disabled="busy || pacientRefreshBusy || !!pendingDeletion" @click="edit(selectedPacient)">Editar</button>
+          <button type="button" class="panel-secondary" :disabled="busy || pacientRefreshBusy || !!pendingDeletion || !!pacientRefreshError || typesLoading || !!typesError" @click="startNewEvaluation(selectedPacient)">Nova avaliação</button>
+          <button type="button" class="panel-secondary" :disabled="busy || pacientRefreshBusy || !!pendingDeletion" @click="openEvaluationHistory(selectedPacient)">Histórico</button>
+          <button type="button" class="panel-secondary pacient-manager-icon-button pacient-central-delete" aria-label="Excluir paciente" title="Excluir paciente" :disabled="busy || pacientRefreshBusy || !!pendingDeletion" @click="requestRemoval(selectedPacient, $event)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 7h16M10 4h4m-8 3 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+            </svg>
+          </button>
+        </div>
+        <p v-if="typesError" class="panel-notice" role="alert">{{ typesError }}</p>
+        <div v-if="pendingDeletion" class="pacient-delete-confirmation" role="alertdialog" :aria-labelledby="`delete-title-${pendingDeletion.id}`" :aria-describedby="`delete-description-${pendingDeletion.id}`" @keydown.esc.prevent="cancelRemoval">
+          <strong :id="`delete-title-${pendingDeletion.id}`">Confirmar exclusão</strong>
+          <p :id="`delete-description-${pendingDeletion.id}`">Excluir {{ pendingDeletion.name }}? Essa ação não pode ser desfeita.</p>
+          <div class="panel-actions">
+            <button ref="deletionCancelButton" type="button" class="panel-secondary" :disabled="busy" @click="cancelRemoval">Cancelar</button>
+            <button type="button" :disabled="busy" @click="remove(pendingDeletion)">Excluir paciente</button>
+          </div>
+        </div>
+      </section>
+
+      <div v-if="view === 'create' || view === 'edit'" class="pacient-manager-editor">
         <form class="panel-form" @submit.prevent="save">
-          <h3>{{ editingId === null ? 'Novo paciente' : 'Editar paciente' }}</h3>
+          <h3 ref="screenTitle" tabindex="-1">{{ view === 'create' ? 'Novo paciente' : 'Editar paciente' }}</h3>
           <div class="panel-field">
             <label for="pacient-name">Nome</label>
             <input id="pacient-name" v-model="name" maxlength="255" required />
@@ -622,115 +774,43 @@ onMounted(async () => {
               {{ editingId === null ? 'Cadastrar' : 'Salvar' }}
             </button>
             <button
-              v-if="editingId !== null"
               type="button"
               class="panel-secondary"
-              @click="resetForm"
+              :disabled="busy"
+              @click="view === 'create' ? showList() : cancelEdit()"
             >
-              Cancelar edição
+              Cancelar
             </button>
           </div>
         </form>
-        <p v-if="error" class="panel-notice" role="alert">{{ error }}</p>
+      </div>
 
         <section
-          v-if="evaluationPacient"
+          v-if="view === 'history' && evaluationPacient"
           class="panel-card pacient-evaluation-panel"
           aria-labelledby="pacient-evaluations-title"
         >
-          <div class="panel-actions">
-            <h3 id="pacient-evaluations-title">
-              Avaliações de {{ evaluationPacient.name }}
-            </h3>
-            <button type="button" class="panel-secondary" @click="startNewEvaluation(evaluationPacient)">
+          <h3 id="pacient-evaluations-title" ref="screenTitle" tabindex="-1">
+            Avaliações de {{ evaluationPacient.name }}
+          </h3>
+          <div class="panel-actions pacient-evaluation-actions">
+            <button type="button" class="panel-secondary" :disabled="evaluationHistoryBusy || typesLoading || !!typesError || !!pacientRefreshError || pacientRefreshBusy" @click="startNewEvaluation(evaluationPacient)">
               Nova avaliação
-            </button>
-            <button type="button" class="panel-secondary" @click="resetEvaluationPanel">
-              Fechar
             </button>
           </div>
 
           <p v-if="evaluationHistoryBusy" class="panel-muted" role="status">
             Carregando avaliações...
           </p>
-          <ol
-            v-else
-            class="panel-card-list"
-            aria-label="Histórico de avaliações"
-          >
-            <li
-              v-for="avaliacao in evaluations"
-              :key="avaliacao.id"
-              class="panel-item-card"
-            >
-              <strong>
-                {{ avaliacao.revisao_atual?.evaluated_at }}
-                <span v-if="(avaliacao.revisao_atual?.revision ?? 1) > 1">
-                  — corrigida
-                </span>
-              </strong>
-              <div class="panel-item-metadata">
-                <span
-                  v-for="selection in avaliacao.revisao_atual?.tipos ?? []"
-                  :key="selection.tipo.code"
-                >
-                  {{ selection.tipo.label }}: {{ selection.opcao.label }}
-                </span>
-              </div>
-              <p
-                v-if="avaliacao.revisao_atual?.observation"
-                class="panel-muted"
-              >
-                {{ avaliacao.revisao_atual.observation }}
-              </p>
-              <button
-                type="button"
-                class="panel-secondary"
-                :disabled="!avaliacao.revisao_atual"
-                @click="startCorrection(avaliacao)"
-              >
-                Corrigir
-              </button>
-              <button
-                type="button"
-                class="panel-secondary"
-                @click="toggleEvaluationRevisions(avaliacao)"
-              >
-                {{
-                  expandedEvaluationId === avaliacao.id
-                    ? 'Ocultar versões'
-                    : 'Ver versões'
-                }}
-              </button>
-              <ol
-                v-if="expandedEvaluationId === avaliacao.id"
-                class="panel-card-list"
-                aria-label="Versões da avaliação"
-              >
-                <li
-                  v-for="revisao in avaliacao.revisoes ?? []"
-                  :key="revisao.id"
-                >
-                  <strong>Versão {{ revisao.revision }}</strong>
-                  <span>{{ revisao.evaluated_at }}</span>
-                  <span v-if="revisao.correction_reason">
-                    Correção: {{ revisao.correction_reason }}
-                  </span>
-                  <div class="panel-item-metadata">
-                    <span
-                      v-for="selection in revisao.tipos"
-                      :key="selection.tipo.code"
-                    >
-                      {{ selection.tipo.label }}: {{ selection.opcao.label }}
-                    </span>
-                  </div>
-                  <p v-if="revisao.observation" class="panel-muted">
-                    {{ revisao.observation }}
-                  </p>
-                </li>
-              </ol>
-            </li>
-          </ol>
+          <EvaluationHistoryList
+            v-if="!evaluationHistoryBusy || evaluations.length > 0"
+            :evaluations="evaluations"
+            :expanded-id="expandedEvaluationId"
+            :correction-disabled="typesLoading || !!typesError || !!evaluationError || pacientRefreshBusy"
+            :busy="evaluationHistoryBusy"
+            @correct="startCorrection"
+            @toggle-versions="toggleEvaluationRevisions"
+          />
           <PaginationControls
             label="Paginação de avaliações"
             :current-page="evaluationPage"
@@ -739,15 +819,22 @@ onMounted(async () => {
             :disabled="evaluationHistoryBusy"
             @change="loadEvaluationHistory(evaluationPacient, $event)"
           />
+          <p v-if="typesError" class="panel-notice" role="alert">{{ typesError }}</p>
+          <p v-if="evaluationError" class="panel-notice" role="alert">
+            {{ evaluationError }}
+            <button type="button" class="panel-secondary" :disabled="evaluationHistoryBusy" @click="retryEvaluationHistory">Tentar novamente</button>
+          </p>
+        </section>
 
+        <section v-if="view === 'evaluation' && evaluationPacient" class="panel-card pacient-evaluation-panel">
           <form
             v-if="evaluationMode"
             class="panel-form"
             @submit.prevent="saveEvaluation"
           >
-            <h4>
-              {{ evaluationMode === 'new' ? 'Nova avaliação' : 'Corrigir avaliação' }}
-            </h4>
+            <h3 ref="screenTitle" tabindex="-1">
+              {{ evaluationMode === 'new' ? 'Nova avaliação' : 'Corrigir avaliação' }} de {{ evaluationPacient.name }}
+            </h3>
             <div class="panel-field">
               <label for="evaluation-date">Data da avaliação</label>
               <input
@@ -797,7 +884,8 @@ onMounted(async () => {
               <button
                 type="button"
                 class="panel-secondary"
-                @click="evaluationMode = null"
+                :disabled="evaluationBusy || busy"
+                @click="cancelEvaluation"
               >
                 Cancelar
               </button>
@@ -807,6 +895,9 @@ onMounted(async () => {
             {{ evaluationError }}
           </p>
         </section>
+      <div v-if="(view === 'central' || view === 'history') && pacientRefreshError" class="panel-notice" role="alert">
+        Avaliação salva, mas não foi possível atualizar os dados do paciente. {{ pacientRefreshError }}
+        <button type="button" class="panel-secondary" :disabled="pacientRefreshBusy" @click="refreshPacient">Tentar novamente</button>
       </div>
     </div>
   </section>

@@ -155,7 +155,7 @@ it('shows the doctor dashboard with grouped rankings and evaluated pacients', as
   wrapper.unmount()
 })
 
-it('registers a pacient with an initial evaluation and refreshes the list', async () => {
+it('registers a pacient with an initial evaluation and opens its center', async () => {
   const created = pacient(3, 'Caio')
   const { wrapper, fetchMock } = await signIn({
     'GET /api/v1/dashboard': dashboard,
@@ -172,6 +172,9 @@ it('registers a pacient with an initial evaluation and refreshes the list', asyn
   await nav[1].trigger('click')
   await flushPromises()
 
+  await wrapper
+    .get('.pacient-manager-list > .panel-actions button')
+    .trigger('click')
   await wrapper.get('#pacient-name').setValue('Caio')
   await wrapper.get('#pacient-age').setValue('8')
   await wrapper.get('#pacient-tipo-tipo_a').setValue('3')
@@ -197,6 +200,8 @@ it('registers a pacient with an initial evaluation and refreshes the list', asyn
     },
   })
   expect((init.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('csrf')
+  expect(wrapper.get('#pacient-central-title').text()).toBe('Caio')
+  expect(wrapper.find('#pacient-name').exists()).toBe(false)
   wrapper.unmount()
 })
 
