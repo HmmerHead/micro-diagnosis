@@ -65,34 +65,38 @@ final readonly class DashboardService
                 ->orderBy('position')])
             ->orderBy('position')
             ->get()
-            ->map(function (PacientTipo $tipo) use ($query): array {
-                /** @var list<array{opcao: string, label: string, total: int, posicao: int}> $opcoes */
-                $opcoes = $tipo->opcoes
-                    ->map(fn (PacientTipoOpcao $opcao): array => [
-                        'opcao' => $opcao->code,
-                        'label' => $opcao->label,
-                        'total' => $this->patientCountForOption($query, $tipo, $opcao),
-                        'position' => $opcao->position,
-                    ])
-                    ->sortBy([
-                        ['total', 'desc'],
-                        ['position', 'desc'],
-                    ])
-                    ->values()
-                    ->map(fn (array $item, int $index): array => [
-                        'opcao' => $item['opcao'],
-                        'label' => $item['label'],
-                        'total' => $item['total'],
-                        'posicao' => $index + 1,
-                    ])
-                    ->all();
+            ->map(fn (PacientTipo $tipo): array => [
+                'tipo' => $tipo->code,
+                'label' => $tipo->label,
+                'opcoes' => $this->rankOptions($query, $tipo),
+            ]);
+    }
 
-                return [
-                    'tipo' => $tipo->code,
-                    'label' => $tipo->label,
-                    'opcoes' => $opcoes,
-                ];
-            });
+    /**
+     * @param  Builder<Pacient>  $query
+     * @return list<array{opcao: string, label: string, total: int, posicao: int}>
+     */
+    private function rankOptions(Builder $query, PacientTipo $tipo): array
+    {
+        return $tipo->opcoes
+            ->map(fn (PacientTipoOpcao $opcao): array => [
+                'opcao' => $opcao->code,
+                'label' => $opcao->label,
+                'total' => $this->patientCountForOption($query, $tipo, $opcao),
+                'position' => $opcao->position,
+            ])
+            ->sortBy([
+                ['total', 'desc'],
+                ['position', 'desc'],
+            ])
+            ->values()
+            ->map(fn (array $item, int $index): array => [
+                'opcao' => $item['opcao'],
+                'label' => $item['label'],
+                'total' => $item['total'],
+                'posicao' => $index + 1,
+            ])
+            ->all();
     }
 
     /** @param  Builder<Pacient>  $query */
