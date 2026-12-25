@@ -90,17 +90,18 @@ outro médico retornam `404`.
 
 ## Filtros e dashboard
 
-As listagens aceitam `page`, `per_page`, `name` e filtros estruturados por tipo,
-por exemplo:
+A listagem de pacientes aceita `page`, `per_page`, `name` e filtros estruturados
+por tipo. O dashboard aceita `name` e filtros estruturados, sem paginação, por
+exemplo:
 
 ```text
 tipos[tipo_a][]=1&tipos[tipo_a][]=2
 ```
 
 Filtros são aplicados à revisão vigente da última avaliação de cada paciente.
-O dashboard retorna `ranking_por_tipo` agrupado por categoria, com a
-distribuição de opções e uma lista paginada. Correções e avaliações antigas não
-são contadas mais de uma vez.
+O dashboard retorna somente `total` e `ranking_por_tipo`, agrupado por categoria,
+com a distribuição de opções. Correções e avaliações antigas não são contadas
+mais de uma vez.
 
 ## Banco e seed
 

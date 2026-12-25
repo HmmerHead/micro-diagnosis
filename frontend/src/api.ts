@@ -84,7 +84,6 @@ export interface TipoRank {
 export interface DashboardData {
   total: number
   ranking_por_tipo: TipoRank[]
-  pacientes: Paginated<Pacient>
 }
 
 interface RequestOptions {

@@ -7,16 +7,11 @@ use App\Modules\Pacient\Domain\PacientFilters;
 use App\Modules\Pacient\Models\Pacient;
 use App\Modules\Pacient\Models\PacientTipo;
 use App\Modules\Pacient\Models\PacientTipoOpcao;
-use App\Modules\Pagination\Contracts\PaginatesResults;
-use App\Modules\Pagination\Domain\Pagination;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 final readonly class DashboardService
 {
-    public function __construct(private PaginatesResults $paginator) {}
-
     /**
      * @return array{
      *     total: int,
@@ -24,13 +19,11 @@ final readonly class DashboardService
      *         tipo: string,
      *         label: string,
      *         opcoes: list<array{opcao: string, label: string, total: int, posicao: int}>
-     *     }>,
-     *     pacientes: LengthAwarePaginator<int, Pacient>
+     *     }>
      * }
      */
     public function forDoctor(
         Doctor $doctor,
-        Pagination $pagination,
         PacientFilters $filters,
     ): array {
         $query = $filters->apply($doctor->pacients()->getQuery());
@@ -38,13 +31,6 @@ final readonly class DashboardService
         return [
             'total' => (clone $query)->count(),
             'ranking_por_tipo' => $this->rankingByTipo($query),
-            'pacientes' => $this->paginator->paginateQuery(
-                (clone $query)
-                    ->with('latestTipoAvaliacao.latestRevisao.opcoes')
-                    ->orderBy('name')
-                    ->orderBy('id'),
-                $pagination,
-            ),
         ];
     }
 

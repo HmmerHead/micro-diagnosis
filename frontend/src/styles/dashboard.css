@@ -97,24 +97,6 @@
   font-weight: var(--font-weight-bold);
 }
 
-.dashboard-pacient-list-total {
-  display: flex;
-  gap: var(--space-small);
-  align-items: baseline;
-  margin: 0 0 var(--space-medium);
-  color: var(--panel-muted-color);
-}
-
-.dashboard-pacient-list-total strong {
-  color: var(--panel-accent);
-  font-size: var(--font-size-title);
-}
-
-.dashboard-pacient-list-items {
-  grid-template-columns: var(--layout-card-list-columns);
-  gap: var(--space-medium);
-}
-
 .dashboard-ranking-list li:last-child {
   border-bottom: 0;
 }

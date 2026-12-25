@@ -107,13 +107,6 @@ const dashboard = {
       ],
     },
   ],
-  pacientes: {
-    data: [pacient(1, 'Ana'), pacient(2, 'Bia')],
-    current_page: 1,
-    last_page: 1,
-    per_page: 20,
-    total: 2,
-  },
 }
 
 function respond(body: unknown, status = 200) {
@@ -150,13 +143,9 @@ it('shows the doctor dashboard with grouped rankings and evaluated pacients', as
   expect(ranking).toHaveLength(8)
   expect(ranking[0].text()).toContain('1º')
   expect(ranking[0].text()).toContain('1')
-  const pacients = wrapper
-    .get('[aria-label="Pacientes por avaliação"]')
-    .findAll('li')
-  expect(pacients.map((item) => item.text())).toEqual([
-    expect.stringContaining('Ana'),
-    expect.stringContaining('Bia'),
-  ])
+  expect(wrapper.find('[aria-label="Pacientes por avaliação"]').exists()).toBe(
+    false,
+  )
   wrapper.unmount()
 })
 

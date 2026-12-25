@@ -265,9 +265,9 @@ permanecem no histórico sem duplicar a evolução.
 As listagens de pacientes aceitam os parâmetros `page`, `per_page` e filtros
 estruturados por categoria de tipo. A página inicial é 1, o tamanho padrão é 20 e o máximo é 100 itens por página. A
 resposta inclui os pacientes em `data` e os metadados do paginator, como
-`current_page`, `per_page`, `total` e `last_page`. No dashboard, somente a
-propriedade `pacientes` é paginada; `total` e `ranking_por_tipo` continuam
-representando todos os pacientes do médico.
+`current_page`, `per_page`, `total` e `last_page`. O dashboard não retorna uma
+listagem paginada: aplica os filtros diretamente a `total` e
+`ranking_por_tipo`.
 
 Novas rotas e operações devem seguir as convenções de
 [`backend/AGENTS.md`](backend/AGENTS.md) e ser cobertas por testes HTTP.

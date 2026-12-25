@@ -72,7 +72,6 @@ docs/
 - `src/components/DashboardPanel.vue`: orquestra os estados e os cartões do dashboard;
 - `src/components/DashboardTypeDistribution.vue`: distribuições por categoria de tipo;
 - `src/components/DashboardRanking.vue`: ranking agrupado de opções;
-- `src/components/DashboardPacientList.vue`: lista com a combinação vigente;
 - `src/components/EvaluationHistoryList.vue`: histórico de avaliações e ações de correção e versões;
 - `src/components/EvaluationRevision.vue`: apresentação compartilhada das versões de avaliação;
 - `src/components/PaginationControls.vue`: navegação entre páginas;
@@ -83,14 +82,13 @@ docs/
 - `package.json`: scripts e dependências.
 
 A tela permite login e logout de contas existentes. Após o login, oferece
-dashboard e gerenciamento de pacientes. O dashboard separa distribuição,
-ranking e listagem em cartões independentes, responsivos e compatíveis com os
-temas claro e escuro. O total aparece somente como indicador dentro da
-listagem.
+dashboard e gerenciamento de pacientes. O dashboard apresenta filtros acima dos
+cartões independentes de ranking e distribuição, responsivos e compatíveis com
+os temas claro e escuro.
 
-As listagens paginadas mantêm a página atual visível enquanto buscam outra.
-Falhas de paginação exibem um aviso acessível com ação para repetir a mesma
-página, sem limpar os dados já carregados.
+As listagens paginadas da gestão de pacientes mantêm a página atual visível
+enquanto buscam outra. Falhas de paginação exibem um aviso acessível com ação
+para repetir a mesma página, sem limpar os dados já carregados.
 
 O cadastro busca tipos e opções da API e monta as combinações dinamicamente.
 A observação geral do paciente é separada da observação de cada avaliação. A

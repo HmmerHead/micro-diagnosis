@@ -73,10 +73,10 @@ consomem os tokens responsivos globais.
 
 Para identificar o componente responsável por cada regra visual, a raiz deve
 receber o nome do componente em kebab-case (`dashboard-panel`,
-`dashboard-ranking`, `dashboard-pacient-list`). Descendentes seguem o mesmo
-prefixo e descrevem a função, como `dashboard-ranking-list` e
-`dashboard-pacient-list-total`. Novos componentes devem seguir esse padrão em
-vez de classes genéricas ou de nome ambíguo.
+`dashboard-ranking`, `dashboard-type-distribution`). Descendentes seguem o
+mesmo prefixo e descrevem a função, como `dashboard-ranking-list` e
+`dashboard-panel-grid`. Novos componentes devem seguir esse padrão em vez de
+classes genéricas ou de nome ambíguo.
 
 `DonutChart.vue` usa `conic-gradient` apenas como representação visual. O
 componente também renderiza legenda, valores, percentuais e uma descrição em
