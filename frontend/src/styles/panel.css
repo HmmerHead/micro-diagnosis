@@ -137,21 +137,16 @@
   list-style: none;
 }
 
-.collapsible-list-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--space-small);
+.collapsible-list {
+  display: grid;
+  grid-template-columns: var(--layout-list-filter-columns);
+  gap: var(--space-medium);
+  align-items: start;
 }
 
-.collapsible-list-toggle {
-  display: inline-flex;
-  gap: var(--space-small);
-  align-items: center;
-}
-
-.collapsible-list-toggle svg {
-  width: 1rem;
-  height: 1rem;
+.collapsible-list-content,
+.collapsible-list-filter {
+  min-width: 0;
 }
 
 .list-filter-bar {
@@ -162,6 +157,10 @@
   background: var(--color-background);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-control);
+}
+
+.collapsible-list-filter .list-filter-bar {
+  margin-bottom: 0;
 }
 
 .list-filter-fields {
@@ -277,12 +276,38 @@
 
 .pacient-manager-heading {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-small);
   align-items: center;
 }
 
 .pacient-manager-heading h2 {
   margin: 0;
+}
+
+.pacient-manager-create {
+  margin-left: auto;
+}
+
+.pacient-manager-description {
+  margin-bottom: var(--space-medium);
+  font-size: var(--font-size-small);
+}
+
+.pacient-manager-results {
+  position: relative;
+}
+
+.pacient-manager-results-loading {
+  min-height: 4rem;
+}
+
+.pacient-manager-results-content {
+  transition: opacity 200ms ease;
+}
+
+.pacient-manager-results-loading .pacient-manager-results-content {
+  opacity: 0.45;
 }
 
 .panel button.pacient-manager-icon-button {
@@ -443,6 +468,17 @@
   margin-bottom: var(--space-medium);
 }
 
+.pacient-manager-results-loading .pagination-feedback {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-small);
+  left: var(--space-small);
+  padding: var(--space-small) var(--space-control-horizontal);
+  background: var(--panel-background);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-control);
+}
+
 .pagination-feedback-error {
   display: flex;
   flex-wrap: wrap;
@@ -453,4 +489,10 @@
 
 .pagination-feedback-error .panel-notice {
   margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pacient-manager-results-content {
+    transition: none;
+  }
 }

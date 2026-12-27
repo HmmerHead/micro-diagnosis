@@ -536,134 +536,145 @@ watch(view, async () => {
         </svg>
       </button>
       <h2 id="pacients-title">Pacientes</h2>
+      <button
+        v-if="view === 'list'"
+        type="button"
+        class="pacient-manager-create"
+        :disabled="busy"
+        @click="startCreate"
+      >
+        Novo paciente
+      </button>
     </div>
     <p v-if="error" class="panel-notice" role="alert">{{ error }}</p>
 
     <div class="pacient-manager-layout">
-      <section v-if="view === 'list'" class="pacient-manager-list" aria-labelledby="pacients-list-title">
-        <h3 id="pacients-list-title" ref="screenTitle" tabindex="-1">Pacientes cadastrados</h3>
-        <div class="panel-actions">
-          <button type="button" :disabled="busy" @click="startCreate">Novo paciente</button>
-        </div>
+      <section v-if="view === 'list'" class="pacient-manager-list" aria-labelledby="pacients-title" aria-describedby="pacients-list-title">
+        <p id="pacients-list-title" ref="screenTitle" class="panel-muted pacient-manager-description" tabindex="-1">Consulte e filtre pacientes cadastrados, acesse seus dados ou cadastre um novo paciente.</p>
         <p v-if="typesError" class="panel-notice" role="alert">{{ typesError }}</p>
 
         <CollapsibleList label="pacientes cadastrados">
-          <ListFilterBar
-            :model-value="filters"
-            :fields="filterFields"
-            :busy="busy || paginationBusy"
-            label="Filtrar pacientes"
-            @update:model-value="setFilters"
-            @apply="applyListingFilters"
-            @clear="clearListingFilters"
-          />
-          <PaginationFeedback
-            :loading="paginationBusy"
-            :error="paginationError"
-            :initial="!loaded"
-            @retry="loadPage(requestedPage)"
-          />
-
-          <p
-            v-if="loaded && !paginationBusy && pagination.data.length === 0"
-            class="panel-muted"
-          >
-            {{
-              hasActiveFilters
-                ? 'Nenhum paciente encontrado para os filtros informados.'
-                : 'Nenhum paciente cadastrado.'
-            }}
-          </p>
-          <ul v-else class="panel-card-list" aria-label="Lista de pacientes">
-            <li
-              v-for="pacient in pagination.data"
-              :key="pacient.id"
-              class="panel-item-card"
-            >
-              <div class="panel-item-content">
-                <span class="panel-item-avatar" aria-hidden="true">
-                  {{ pacient.name.charAt(0).toUpperCase() }}
-                </span>
-                <div class="panel-item-main">
-                  <div class="panel-item-title">
-                    <strong>{{ pacient.name }}</strong>
-                  </div>
-                  <div class="panel-item-metadata">
-                    <span>{{ pacient.age }} anos</span>
-                    <span
-                      v-for="selection in pacient.tipo_avaliacao_atual?.revisao_atual?.tipos ?? []"
-                      :key="selection.tipo.code"
-                    >
-                      {{ selection.tipo.label }}: {{ selection.opcao.label }}
-                    </span>
-                  </div>
-                  <p
-                    v-if="pacient.observation"
-                    class="panel-muted panel-item-description"
-                  >
-                    {{ pacient.observation }}
-                  </p>
-                </div>
-              </div>
-              <div class="panel-actions panel-item-actions">
-                <button
-                  type="button"
-                  class="panel-secondary"
-                  :disabled="busy || paginationBusy"
-                  @click="openPacient(pacient)"
-                >
-                  Acessar paciente
-                </button>
-                <button
-                  type="button"
-                  class="panel-secondary"
-                  :disabled="busy || paginationBusy"
-                  @click="requestRemoval(pacient, $event)"
-                >
-                  Excluir
-                </button>
-              </div>
-              <div
-                v-if="pendingDeletion?.id === pacient.id"
-                class="pacient-delete-confirmation"
-                role="alertdialog"
-                :aria-labelledby="`delete-title-${pacient.id}`"
-                :aria-describedby="`delete-description-${pacient.id}`"
-                @keydown.esc.prevent="cancelRemoval"
+          <template #filter>
+            <ListFilterBar
+              :model-value="filters"
+              :fields="filterFields"
+              :busy="busy || paginationBusy"
+              label="Filtrar pacientes"
+              @update:model-value="setFilters"
+              @apply="applyListingFilters"
+              @clear="clearListingFilters"
+            />
+          </template>
+          <div class="pacient-manager-results" :class="{ 'pacient-manager-results-loading': paginationBusy }">
+            <PaginationFeedback
+              :loading="paginationBusy"
+              :error="paginationError"
+              :initial="!loaded"
+              @retry="loadPage(requestedPage)"
+            />
+            <div class="pacient-manager-results-content" :aria-busy="paginationBusy">
+              <p
+                v-if="loaded && pagination.data.length === 0"
+                class="panel-muted"
               >
-                <strong :id="`delete-title-${pacient.id}`">Confirmar exclusão</strong>
-                <p :id="`delete-description-${pacient.id}`">
-                  Excluir {{ pacient.name }}? Essa ação não pode ser desfeita.
-                </p>
-                <div class="panel-actions">
-                  <button
-                    ref="deletionCancelButton"
-                    type="button"
-                    class="panel-secondary"
-                    :disabled="busy"
-                    @click="cancelRemoval"
+                {{
+                  hasActiveFilters
+                    ? 'Nenhum paciente encontrado para os filtros informados.'
+                    : 'Nenhum paciente cadastrado.'
+                }}
+              </p>
+              <ul v-else class="panel-card-list" aria-label="Lista de pacientes">
+                <li
+                  v-for="pacient in pagination.data"
+                  :key="pacient.id"
+                  class="panel-item-card"
+                >
+                  <div class="panel-item-content">
+                    <span class="panel-item-avatar" aria-hidden="true">
+                      {{ pacient.name.charAt(0).toUpperCase() }}
+                    </span>
+                    <div class="panel-item-main">
+                      <div class="panel-item-title">
+                        <strong>{{ pacient.name }}</strong>
+                      </div>
+                      <div class="panel-item-metadata">
+                        <span>{{ pacient.age }} anos</span>
+                        <span
+                          v-for="selection in pacient.tipo_avaliacao_atual?.revisao_atual?.tipos ?? []"
+                          :key="selection.tipo.code"
+                        >
+                          {{ selection.tipo.label }}: {{ selection.opcao.label }}
+                        </span>
+                      </div>
+                      <p
+                        v-if="pacient.observation"
+                        class="panel-muted panel-item-description"
+                      >
+                        {{ pacient.observation }}
+                      </p>
+                    </div>
+                  </div>
+                  <div class="panel-actions panel-item-actions">
+                    <button
+                      type="button"
+                      class="panel-secondary"
+                      :disabled="busy || paginationBusy"
+                      @click="openPacient(pacient)"
+                    >
+                      Acessar paciente
+                    </button>
+                    <button
+                      type="button"
+                      class="panel-secondary"
+                      :disabled="busy || paginationBusy"
+                      @click="requestRemoval(pacient, $event)"
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                  <div
+                    v-if="pendingDeletion?.id === pacient.id"
+                    class="pacient-delete-confirmation"
+                    role="alertdialog"
+                    :aria-labelledby="`delete-title-${pacient.id}`"
+                    :aria-describedby="`delete-description-${pacient.id}`"
+                    @keydown.esc.prevent="cancelRemoval"
                   >
-                    Cancelar
-                  </button>
-                  <button
-                    type="button"
-                    :disabled="busy || paginationBusy"
-                    @click="remove(pacient)"
-                  >
-                    Excluir paciente
-                  </button>
-                </div>
-              </div>
-            </li>
-          </ul>
-          <PaginationControls
-            label="Paginação de pacientes"
-            :current-page="pagination.current_page"
-            :last-page="pagination.last_page"
-            :total="pagination.total"
-            :disabled="busy || paginationBusy"
-            @change="loadPage"
-          />
+                    <strong :id="`delete-title-${pacient.id}`">Confirmar exclusão</strong>
+                    <p :id="`delete-description-${pacient.id}`">
+                      Excluir {{ pacient.name }}? Essa ação não pode ser desfeita.
+                    </p>
+                    <div class="panel-actions">
+                      <button
+                        ref="deletionCancelButton"
+                        type="button"
+                        class="panel-secondary"
+                        :disabled="busy"
+                        @click="cancelRemoval"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        :disabled="busy || paginationBusy"
+                        @click="remove(pacient)"
+                      >
+                        Excluir paciente
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              </ul>
+              <PaginationControls
+                label="Paginação de pacientes"
+                :current-page="pagination.current_page"
+                :last-page="pagination.last_page"
+                :total="pagination.total"
+                :disabled="busy || paginationBusy"
+                @change="loadPage"
+              />
+            </div>
+          </div>
         </CollapsibleList>
       </section>
 

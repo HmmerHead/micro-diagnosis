@@ -31,6 +31,7 @@
   --layout-section-padding: var(--space-large);
   --layout-dashboard-columns: repeat(2, minmax(0, 1fr));
   --layout-card-list-columns: repeat(2, minmax(0, 1fr));
+  --layout-list-filter-columns: minmax(0, 1fr) minmax(0, 2fr);
   --layout-session-width: auto;
   --layout-session-align: center;
   --layout-session-actions-width: auto;
@@ -66,6 +67,7 @@
     --layout-page-padding: var(--space-small);
     --layout-panel-padding: var(--space-medium);
     --layout-dashboard-columns: 1fr;
+    --layout-list-filter-columns: 1fr;
     --layout-session-width: 100%;
     --layout-session-align: stretch;
     --layout-session-actions-width: 100%;

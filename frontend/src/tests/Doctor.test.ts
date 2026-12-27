@@ -167,7 +167,7 @@ it('registers a pacient with an initial evaluation and opens its center', async 
   await flushPromises()
 
   await wrapper
-    .get('.pacient-manager-list > .panel-actions button')
+    .get('.pacient-manager-heading .pacient-manager-create')
     .trigger('click')
   await wrapper.get('#pacient-name').setValue('Caio')
   await wrapper.get('#pacient-age').setValue('8')

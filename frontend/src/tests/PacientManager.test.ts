@@ -83,6 +83,83 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+it('keeps the patient list and filters visible without a collapse control', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      response(url === '/api/v1/pacient-tipos' ? tipos : firstPage),
+    ),
+  )
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+
+  const section = wrapper.get('[aria-label="pacientes cadastrados"]')
+  expect(
+    section
+      .get('.collapsible-list-content [aria-label="Lista de pacientes"]')
+      .text(),
+  ).toContain('Ana')
+  expect(
+    section
+      .find('.collapsible-list-filter [aria-label="Filtrar pacientes"]')
+      .exists(),
+  ).toBe(true)
+  expect(section.element.firstElementChild?.className).toBe(
+    'collapsible-list-filter',
+  )
+  expect(section.find('[aria-expanded]').exists()).toBe(false)
+  expect(wrapper.get('.pacient-manager-heading').text()).toContain(
+    'Novo paciente',
+  )
+  wrapper.unmount()
+})
+
+it('shows loading feedback while keeping previous results visible during filtering', async () => {
+  let resolveFilter!: (value: ReturnType<typeof response>) => void
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      if (url === '/api/v1/pacient-tipos')
+        return Promise.resolve(response(tipos))
+      if (url.includes('name=')) {
+        return new Promise<ReturnType<typeof response>>((resolve) => {
+          resolveFilter = resolve
+        })
+      }
+      return Promise.resolve(response(firstPage))
+    }),
+  )
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+
+  const filterForm = wrapper.get('form[aria-label="Filtrar pacientes"]')
+  await filterForm.get('input').setValue('Bia')
+  await filterForm.trigger('submit')
+
+  expect(wrapper.get('[role="status"]').text()).toBe('Atualizando a lista…')
+  expect(
+    wrapper.get('.pacient-manager-results-content').attributes('aria-busy'),
+  ).toBe('true')
+  expect(wrapper.get('[aria-label="Lista de pacientes"]').text()).toContain(
+    'Ana',
+  )
+  expect(
+    filterForm.get('button[type="submit"]').attributes('disabled'),
+  ).toBeDefined()
+
+  resolveFilter(response({ ...firstPage, data: [{ ...pacient, name: 'Bia' }] }))
+  await flushPromises()
+
+  expect(wrapper.find('[role="status"]').exists()).toBe(false)
+  expect(
+    wrapper.get('.pacient-manager-results-content').attributes('aria-busy'),
+  ).toBe('false')
+  expect(wrapper.get('[aria-label="Lista de pacientes"]').text()).toContain(
+    'Bia',
+  )
+  wrapper.unmount()
+})
+
 it('keeps the current list visible and retries a failed patient page', async () => {
   let attempts = 0
   vi.stubGlobal(
@@ -286,7 +363,7 @@ it('renders a dynamic initial evaluation in the patient form', async () => {
 
   expect(wrapper.find('#pacient-name').exists()).toBe(false)
   await wrapper
-    .get('.pacient-manager-list > .panel-actions button')
+    .get('.pacient-manager-heading .pacient-manager-create')
     .trigger('click')
   await wrapper.get('#pacient-name').setValue('Caio')
   await wrapper.get('#pacient-age').setValue('8')
@@ -650,24 +727,5 @@ it('retries the requested history page after a pagination failure', async () => 
     wrapper.get('[aria-label="Paginação de avaliações"]').text(),
   ).toContain('2')
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-  wrapper.unmount()
-})
-
-it('can hide and show the filter and patient list together', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string) =>
-      response(url === '/api/v1/pacient-tipos' ? tipos : firstPage),
-    ),
-  )
-  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
-  await flushPromises()
-
-  const toggle = wrapper.get('.collapsible-list-toggle')
-  expect(toggle.attributes('aria-expanded')).toBe('true')
-  await toggle.trigger('click')
-  expect(toggle.attributes('aria-expanded')).toBe('false')
-  await toggle.trigger('click')
-  expect(toggle.attributes('aria-expanded')).toBe('true')
   wrapper.unmount()
 })

@@ -59,6 +59,9 @@ com `var(...)`, em vez de repetir `@media` e criar novos pontos de quebra. Uma
 mudança nesses dois blocos centrais de `tokens.css` atualiza todos os componentes
 que seguem o padrão.
 
+A listagem de pacientes usa `--layout-list-filter-columns` para posicionar o
+filtro à esquerda e a lista à direita, em uma coluna no nível compacto.
+
 Um breakpoint específico de componente só é permitido quando existe uma
 necessidade de conteúdo que não possa ser expressa pelos tokens globais.
 
