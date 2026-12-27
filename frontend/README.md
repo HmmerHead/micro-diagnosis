@@ -44,14 +44,19 @@ make dev-stop
 
 ### Rebuild de validação
 
+Depois de qualquer alteração no frontend, valide-a antes de publicar novamente
+os arquivos:
+
 ```sh
-make frontend-rebuild
+make frontend-check
+make nginx-rebuild
 ```
 
-Esse comando compila o frontend e troca o Nginx para o bundle de produção em
-<http://localhost:5173>. Use-o para validar o resultado final, mudanças no
-Dockerfile ou em dependências. Ele não é necessário para cada alteração em
-`src/`. Execute `make dev` novamente para reativar o hot reload.
+O segundo comando recompila o frontend e recria o Nginx com o bundle de
+produção em <http://localhost:5173>. Ele deve ser executado mesmo para mudanças
+em componentes e estilos de `src/`, pois apenas salvar ou validar os arquivos
+não atualiza os arquivos servidos pelo Nginx. Execute `make dev` novamente para
+reativar o hot reload.
 
 ## Estrutura
 
@@ -148,6 +153,14 @@ Antes de entregar uma alteração:
 ```sh
 npm run check
 npm run build
+```
+
+Ao usar o ambiente local do repositório, conclua com a validação e a publicação
+pelo Nginx, executados a partir da raiz:
+
+```sh
+make frontend-check
+make nginx-rebuild
 ```
 
 Não duplique ferramentas de formatação ou ocultem regras falhando globalmente.

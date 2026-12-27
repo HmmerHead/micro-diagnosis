@@ -150,9 +150,18 @@ Os comandos de rebuild publicam a versão compilada, sem hot reload, e iniciam
 as dependências necessárias se o stack estiver parado. Para voltar ao
 desenvolvimento automático depois de uma validação, execute `make dev`.
 
-Reconstrua quando mudar dependências, Dockerfiles, configuração do Nginx ou o
-ambiente. Para mudanças normais em componentes Vue, estilos e código PHP, deixe
-`make dev` executando. Para consultar todos os atalhos, use `make help`.
+Depois de alterar o frontend, execute primeiro `make frontend-check`. Com a
+validação aprovada, publique novamente os arquivos no Nginx com
+`make nginx-rebuild` para que as mudanças apareçam no navegador:
+
+```sh
+make frontend-check
+make nginx-rebuild
+```
+
+Também reconstrua quando mudar dependências, Dockerfiles, configuração do Nginx
+ou o ambiente. Para mudanças apenas no código PHP, deixe `make dev` executando.
+Para consultar todos os atalhos, use `make help`.
 
 ## Configuração
 
