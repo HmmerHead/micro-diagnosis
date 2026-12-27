@@ -64,24 +64,30 @@ onMounted(loadDashboard)
       <p class="panel-muted">Acompanhe seus pacientes e a distribuição entre os tipos.</p>
     </header>
 
-    <ListFilterBar
-      :model-value="filters"
-      :fields="filterFields"
-      :busy="busy"
-      label="Filtrar dashboard"
-      @update:model-value="setFilters"
-      @apply="applyDashboardFilters"
-      @clear="clearDashboardFilters"
-    />
-    <PaginationFeedback
-      :loading="busy"
-      :error="error"
-      :initial="data === null"
-      @retry="loadDashboard"
-    />
-    <div v-if="data" class="dashboard-panel-grid">
-      <DashboardRanking :ranking="data.ranking_por_tipo" />
-      <DashboardTypeDistribution :ranking="data.ranking_por_tipo" />
+    <div class="dashboard-panel-layout">
+      <aside class="dashboard-panel-filter">
+        <ListFilterBar
+          :model-value="filters"
+          :fields="filterFields"
+          :busy="busy"
+          label="Filtrar dashboard"
+          @update:model-value="setFilters"
+          @apply="applyDashboardFilters"
+          @clear="clearDashboardFilters"
+        />
+      </aside>
+      <div class="dashboard-panel-content">
+        <PaginationFeedback
+          :loading="busy"
+          :error="error"
+          :initial="data === null"
+          @retry="loadDashboard"
+        />
+        <div v-if="data" class="dashboard-panel-grid">
+          <DashboardRanking :ranking="data.ranking_por_tipo" />
+          <DashboardTypeDistribution :ranking="data.ranking_por_tipo" />
+        </div>
+      </div>
     </div>
   </section>
 </template>

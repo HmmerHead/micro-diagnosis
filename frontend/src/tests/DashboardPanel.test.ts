@@ -48,7 +48,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('shows filters above the grouped rankings and distributions', async () => {
+it('shows filters beside the grouped rankings and distributions', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
@@ -64,9 +64,16 @@ it('shows filters above the grouped rankings and distributions', async () => {
 
   const filter = wrapper.get('form[aria-label="Filtrar dashboard"]')
   const grid = wrapper.get('.dashboard-panel-grid')
-  expect(filter.element.compareDocumentPosition(grid.element)).toBe(
-    Node.DOCUMENT_POSITION_FOLLOWING,
+  expect(wrapper.get('.dashboard-panel-layout').classes()).toContain(
+    'dashboard-panel-layout',
   )
+  expect(wrapper.get('.dashboard-panel-filter').find('form').element).toBe(
+    filter.element,
+  )
+  expect(
+    wrapper.get('.dashboard-panel-content').find('.dashboard-panel-grid')
+      .element,
+  ).toBe(grid.element)
   expect(wrapper.findAll('.dashboard-section')).toHaveLength(2)
   expect(wrapper.findAll('[role="img"]')).toHaveLength(3)
   expect(

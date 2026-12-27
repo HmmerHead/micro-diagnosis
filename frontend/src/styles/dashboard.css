@@ -29,6 +29,22 @@
   text-transform: uppercase;
 }
 
+.dashboard-panel-layout {
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+  gap: var(--space-medium);
+  align-items: start;
+}
+
+.dashboard-panel-filter,
+.dashboard-panel-content {
+  min-width: 0;
+}
+
+.dashboard-panel-filter .list-filter-bar {
+  margin-bottom: 0;
+}
+
 .dashboard-panel-grid {
   display: grid;
   grid-template-columns: var(--layout-dashboard-columns);
@@ -99,4 +115,10 @@
 
 .dashboard-ranking-list li:last-child {
   border-bottom: 0;
+}
+
+@media (width <= 46rem) {
+  .dashboard-panel-layout {
+    grid-template-columns: 1fr;
+  }
 }

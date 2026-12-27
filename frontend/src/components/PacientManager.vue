@@ -625,11 +625,15 @@ watch(view, async () => {
                     </button>
                     <button
                       type="button"
-                      class="panel-secondary"
+                      class="panel-secondary pacient-manager-icon-button"
+                      aria-label="Excluir paciente"
+                      title="Excluir paciente"
                       :disabled="busy || paginationBusy"
                       @click="requestRemoval(pacient, $event)"
                     >
-                      Excluir
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d="M4 7h16M10 4h4m-8 3 1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                      </svg>
                     </button>
                   </div>
                   <div

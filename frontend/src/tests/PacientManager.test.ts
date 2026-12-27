@@ -266,6 +266,9 @@ it('only deletes a patient after explicit confirmation', async () => {
   const deleteButton = wrapper
     .get('[aria-label="Lista de pacientes"]')
     .findAll('button')[1]
+  expect(deleteButton.attributes('aria-label')).toBe('Excluir paciente')
+  expect(deleteButton.get('svg').attributes('aria-hidden')).toBe('true')
+  expect(deleteButton.text()).toBe('')
   await deleteButton.trigger('click')
 
   const confirmation = wrapper.get('[role="alertdialog"]')
