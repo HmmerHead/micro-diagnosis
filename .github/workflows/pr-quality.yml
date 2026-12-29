@@ -43,7 +43,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=backend-test
 
       - name: Run backend quality checks
-        run: make backend-check BACKEND_CHECK_BUILD=
+        run: make backend-check BACKEND_CHECK_IMAGE=micro-diagnosis-backend
 
   frontend:
     name: Frontend
