@@ -30,11 +30,11 @@ class HealthTest extends TestCase
             ->assertJsonPath('paths./pacients/{pacient}.delete.operationId', 'pacients.delete')
             ->assertJsonPath('paths./pacient-tipos.get.operationId', 'pacient-types.list')
             ->assertJsonPath(
-                'paths./patients/{pacient}/tipo-avaliacoes.post.operationId',
+                'paths./pacients/{pacient}/tipo-avaliacoes.post.operationId',
                 'pacient-evaluations.create',
             )
             ->assertJsonPath(
-                'paths./patients/{pacient}/tipo-avaliacoes/{avaliacao}/correcoes.post.operationId',
+                'paths./pacients/{pacient}/tipo-avaliacoes/{avaliacao}/correcoes.post.operationId',
                 'pacient-evaluations.correct',
             )
             ->assertJsonStructure(['paths' => ['/pacients/{pacient}' => [

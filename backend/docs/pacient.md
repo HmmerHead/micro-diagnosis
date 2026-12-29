@@ -50,7 +50,7 @@ Cada revisão contém data, observação específica, autor, combinação comple
 snapshots de códigos/rótulos. Portanto, alterar uma definição de tipo ou opção
 não muda o que foi registrado anteriormente.
 
-`POST /patients/{id}/tipo-avaliacoes` exige:
+`POST /pacients/{id}/tipo-avaliacoes` exige:
 
 ```json
 {
@@ -65,7 +65,7 @@ não muda o que foi registrado anteriormente.
 ```
 
 Uma correção usa
-`POST /patients/{id}/tipo-avaliacoes/{avaliacao}/correcoes`, recebe a
+`POST /pacients/{id}/tipo-avaliacoes/{avaliacao}/correcoes`, recebe a
 combinação completa e exige `correction_reason`. Uma correção sem alteração é
 rejeitada com `422`; ela não cria outra avaliação na evolução.
 

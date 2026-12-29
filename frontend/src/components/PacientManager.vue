@@ -332,7 +332,7 @@ async function loadEvaluationHistory(pacient: Pacient, page = 1) {
   failedRevision.value = null
   try {
     const response = await apiRequest<Paginated<PacientTipoAvaliacao>>(
-      `/patients/${pacient.id}/tipo-avaliacoes${page > 1 ? `?page=${page}` : ''}`,
+      `/pacients/${pacient.id}/tipo-avaliacoes${page > 1 ? `?page=${page}` : ''}`,
     )
     evaluations.value = response.data
     evaluationPage.value = response.current_page
@@ -409,7 +409,7 @@ async function toggleEvaluationRevisions(avaliacao: PacientTipoAvaliacao) {
   evaluationHistoryBusy.value = true
   try {
     const detail = await apiRequest<PacientTipoAvaliacao>(
-      `/patients/${pacient.id}/tipo-avaliacoes/${avaliacao.id}`,
+      `/pacients/${pacient.id}/tipo-avaliacoes/${avaliacao.id}`,
     )
     evaluations.value = evaluations.value.map((item) =>
       item.id === detail.id ? detail : item,
@@ -461,8 +461,8 @@ const saveEvaluation = () =>
       }
 
       const path = correcting
-        ? `/patients/${pacient.id}/tipo-avaliacoes/${correctingEvaluationId.value}/correcoes`
-        : `/patients/${pacient.id}/tipo-avaliacoes`
+        ? `/pacients/${pacient.id}/tipo-avaliacoes/${correctingEvaluationId.value}/correcoes`
+        : `/pacients/${pacient.id}/tipo-avaliacoes`
       await apiRequest<PacientTipoAvaliacao>(path, {
         method: 'POST',
         token: props.token,
