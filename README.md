@@ -305,6 +305,10 @@ make backend-check
 
 O estágio de teste gera uma chave descartável e não usa o banco da aplicação.
 
+Pull requests executam automaticamente a pipeline `.github/workflows/pr-quality.yml`.
+Ela roda em paralelo os testes e validadores de qualidade do backend, além do
+check completo e do build de produção do frontend.
+
 ## Dev container
 
 Crie o `.env` da raiz, abra o repositório no VS Code e selecione
