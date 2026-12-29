@@ -1,6 +1,7 @@
 COMPOSE := docker compose
 DEV_COMPOSE := docker compose -f compose.yaml -f compose.dev.yaml
 BACKEND_TEST_DB := /tmp/micro-diagnosis.sqlite
+BACKEND_CHECK_BUILD ?= --build
 BACKEND_FAST_CHECKS := composer test && composer format:test
 BACKEND_FULL_CHECKS := php artisan migrate:fresh --force && composer test && composer format:test && composer analyse && composer phpmd && php artisan scramble:analyze
 
@@ -13,7 +14,7 @@ define run_backend_checks
 			backend \
 			sh -eu -c 'composer install --no-interaction --prefer-dist; export APP_KEY="$$(php artisan key:generate --show)"; touch "$$DB_DATABASE"; $(1)'; \
 	else \
-		$(DEV_COMPOSE) run --rm --no-deps --build \
+		$(DEV_COMPOSE) run --rm --no-deps $(BACKEND_CHECK_BUILD) \
 			-e DB_CONNECTION=sqlite \
 			-e DB_DATABASE=$(BACKEND_TEST_DB) \
 			backend \
