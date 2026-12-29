@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, expect, it, vi } from 'vitest'
-import PacientManager from '../components/PacientManager.vue'
+import PacientManager from '../components/pacient/PacientManager.vue'
 
 const tipos = [
   {
