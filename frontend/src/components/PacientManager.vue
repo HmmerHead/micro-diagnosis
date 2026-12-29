@@ -108,10 +108,7 @@ function selectionsFromRevision(
   }
 
   return Object.fromEntries(
-    typeDefinitions.value.map((tipo) => [
-      tipo.code,
-      '',
-    ]),
+    typeDefinitions.value.map((tipo) => [tipo.code, '']),
   )
 }
 
