@@ -80,7 +80,47 @@ function response(body: unknown, status = 200) {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
+  delete process.env.TZ
+})
+
+it('uses the local calendar date for new evaluations near the UTC boundary', async () => {
+  process.env.TZ = 'America/Sao_Paulo'
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-01-10T01:30:00Z'))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      response(url === '/api/v1/pacient-tipos' ? tipos : firstPage),
+    ),
+  )
+
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+  await wrapper.get('.pacient-manager-create').trigger('click')
+
+  expect(
+    (wrapper.get('#pacient-evaluated-at').element as HTMLInputElement).value,
+  ).toBe('2026-01-09')
+
+  await wrapper
+    .get('.pacient-manager-editor .panel-actions')
+    .findAll('button')[1]
+    .trigger('click')
+  await wrapper
+    .get('[aria-label="Lista de pacientes"]')
+    .findAll('button')[0]
+    .trigger('click')
+  await wrapper
+    .get('.pacient-central-actions')
+    .findAll('button')[1]
+    .trigger('click')
+
+  expect(
+    (wrapper.get('#evaluation-date').element as HTMLInputElement).value,
+  ).toBe('2026-01-09')
+  wrapper.unmount()
 })
 
 it('keeps the patient list and filters visible without a collapse control', async () => {
