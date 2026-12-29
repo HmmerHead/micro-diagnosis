@@ -62,6 +62,7 @@ const evaluationTotal = ref(0)
 const expandedEvaluationId = ref<number | null>(null)
 const evaluationMode = ref<'new' | 'correct' | null>(null)
 const correctingEvaluationId = ref<number | null>(null)
+const correctingRevision = ref<number | null>(null)
 const evaluationDate = ref(today())
 const evaluationObservation = ref('')
 const correctionReason = ref('')
@@ -133,6 +134,7 @@ function resetEvaluationPanel() {
   evaluations.value = []
   evaluationMode.value = null
   correctingEvaluationId.value = null
+  correctingRevision.value = null
   evaluationPage.value = 1
   evaluationRequestedPage.value = 1
   evaluationLastPage.value = 1
@@ -359,6 +361,7 @@ function startNewEvaluation(pacient: Pacient) {
   evaluationPacient.value = pacient
   evaluationMode.value = 'new'
   correctingEvaluationId.value = null
+  correctingRevision.value = null
   evaluationDate.value = today()
   evaluationObservation.value = ''
   correctionReason.value = ''
@@ -375,6 +378,7 @@ function startCorrection(avaliacao: PacientTipoAvaliacao) {
 
   evaluationMode.value = 'correct'
   correctingEvaluationId.value = avaliacao.id
+  correctingRevision.value = revision.revision
   evaluationDate.value = revision.evaluated_at
   evaluationObservation.value = revision.observation ?? ''
   correctionReason.value = ''
@@ -387,6 +391,7 @@ function cancelEvaluation() {
   view.value = evaluationMode.value === 'correct' ? 'history' : 'central'
   evaluationMode.value = null
   correctingEvaluationId.value = null
+  correctingRevision.value = null
   evaluationError.value = ''
 }
 
@@ -442,6 +447,7 @@ const saveEvaluation = () =>
     try {
       const body: PacientTipoAvaliacaoInput & {
         correction_reason?: string
+        expected_revision?: number
       } = evaluationPayload(
         evaluationDate.value,
         evaluationObservation.value,
@@ -449,7 +455,10 @@ const saveEvaluation = () =>
       )
       const correcting =
         evaluationMode.value === 'correct' && correctingEvaluationId.value
-      if (correcting) body.correction_reason = correctionReason.value
+      if (correcting) {
+        body.correction_reason = correctionReason.value
+        body.expected_revision = correctingRevision.value ?? undefined
+      }
 
       const path = correcting
         ? `/patients/${pacient.id}/tipo-avaliacoes/${correctingEvaluationId.value}/correcoes`
@@ -463,6 +472,7 @@ const saveEvaluation = () =>
       const returnToHistory = evaluationMode.value === 'correct'
       evaluationMode.value = null
       correctingEvaluationId.value = null
+      correctingRevision.value = null
       listNeedsRefresh.value = true
       view.value = returnToHistory ? 'history' : 'central'
       await Promise.all([

@@ -87,6 +87,7 @@ class PacientTipoAvaliacaoTest extends TestCase
             "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
             [
                 ...$this->avaliacaoPayload('2', observation: 'Observação corrigida.'),
+                'expected_revision' => 1,
                 'correction_reason' => 'A opção e a observação estavam incorretas.',
             ],
         )
@@ -127,11 +128,36 @@ class PacientTipoAvaliacaoTest extends TestCase
             "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
             [
                 ...$this->avaliacaoPayload(),
+                'expected_revision' => 1,
                 'correction_reason' => 'Sem alteração real.',
             ],
         )
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['tipos']);
+    }
+
+    public function test_a_stale_correction_is_rejected(): void
+    {
+        $avaliacaoId = $this->createAvaliacao();
+        $url = "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes";
+
+        $this->postJson($url, [
+            ...$this->avaliacaoPayload('2', observation: 'Primeira correção.'),
+            'expected_revision' => 1,
+            'correction_reason' => 'Primeira aba corrigiu a avaliação.',
+        ])
+            ->assertOk()
+            ->assertJsonPath('revisao_atual.revision', 2);
+
+        $this->postJson($url, [
+            ...$this->avaliacaoPayload('1', observation: 'Correção obsoleta.'),
+            'expected_revision' => 1,
+            'correction_reason' => 'Segunda aba usa a versão antiga.',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['expected_revision']);
+
+        $this->assertDatabaseCount('pacient_tipo_revisoes', 2);
     }
 
     public function test_every_active_type_and_matching_option_is_required(): void

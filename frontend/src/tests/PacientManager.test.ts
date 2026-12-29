@@ -471,6 +471,7 @@ it('registers a correction for the same evaluation', async () => {
   )
   const payload = JSON.parse(String(correction?.[1]?.body))
   expect(payload.correction_reason).toBe('Tipo informado incorretamente')
+  expect(payload.expected_revision).toBe(1)
   expect(payload.tipos[0]).toEqual({ tipo: 'tipo_a', opcao: '2' })
   expect(wrapper.find('[aria-label="Histórico de avaliações"]').exists()).toBe(
     true,

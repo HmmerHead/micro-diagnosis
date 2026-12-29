@@ -20,6 +20,7 @@ class CorrectPacientTipoAvaliacaoRequest extends FormRequest
     {
         return [
             ...PacientTipoAvaliacaoRules::rules(),
+            'expected_revision' => ['required', 'integer', 'min:1'],
             'correction_reason' => ['required', 'string', 'min:1'],
         ];
     }
