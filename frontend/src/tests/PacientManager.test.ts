@@ -410,6 +410,15 @@ it('renders a dynamic initial evaluation in the patient form', async () => {
     .trigger('click')
   await wrapper.get('#pacient-name').setValue('Caio')
   await wrapper.get('#pacient-age').setValue('8')
+  expect(
+    wrapper.get<HTMLSelectElement>('#pacient-tipo-tipo_a').element.value,
+  ).toBe('')
+  expect(
+    wrapper.get<HTMLSelectElement>('#pacient-tipo-tipo_b').element.value,
+  ).toBe('')
+  expect(
+    wrapper.get<HTMLSelectElement>('#pacient-tipo-tipo_c').element.value,
+  ).toBe('')
   await wrapper.get('#pacient-tipo-tipo_a').setValue('3')
   await wrapper.get('#pacient-tipo-tipo_b').setValue('nao')
   await wrapper.get('#pacient-tipo-tipo_c').setValue('intermediaria')
@@ -423,6 +432,31 @@ it('renders a dynamic initial evaluation in the patient form', async () => {
     wrapper.get<HTMLSelectElement>('#pacient-tipo-tipo_c').element.value,
   ).toBe('intermediaria')
   expect(fetchMock).toHaveBeenCalled()
+  wrapper.unmount()
+})
+
+it('requires an explicit result for every initial evaluation category', async () => {
+  const fetchMock = vi.fn(async (url: string) =>
+    response(url === '/api/v1/pacient-tipos' ? tipos : firstPage),
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  const wrapper = mount(PacientManager, { props: { token: 'csrf' } })
+  await flushPromises()
+
+  await wrapper
+    .get('.pacient-manager-heading .pacient-manager-create')
+    .trigger('click')
+  await wrapper.get('#pacient-name').setValue('Caio')
+  await wrapper.get('#pacient-age').setValue('8')
+  await wrapper.get('.panel-form').trigger('submit')
+  await flushPromises()
+
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    'Selecione uma opção em todas as categorias.',
+  )
+  expect(
+    fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST'),
+  ).toHaveLength(0)
   wrapper.unmount()
 })
 

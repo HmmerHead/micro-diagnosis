@@ -110,7 +110,7 @@ function selectionsFromRevision(
   return Object.fromEntries(
     typeDefinitions.value.map((tipo) => [
       tipo.code,
-      tipo.opcoes[0]?.code ?? '',
+      '',
     ]),
   )
 }
@@ -295,7 +295,15 @@ function evaluationPayload(
   }
 }
 
-const save = () =>
+const save = () => {
+  if (
+    editingId.value === null &&
+    typeDefinitions.value.some((tipo) => !initialSelections.value[tipo.code])
+  ) {
+    error.value = 'Selecione uma opção em todas as categorias.'
+    return
+  }
+
   run(async () => {
     const general: PacientInput = {
       name: name.value,
@@ -324,6 +332,7 @@ const save = () =>
     pacientRefreshError.value = ''
     view.value = 'central'
   })
+}
 
 async function loadEvaluationHistory(pacient: Pacient, page = 1) {
   evaluationHistoryBusy.value = true
@@ -768,6 +777,7 @@ watch(view, async () => {
                 v-model="initialSelections[tipo.code]"
                 required
               >
+                <option value="" disabled>Selecione uma opção</option>
                 <option
                   v-for="opcao in tipo.opcoes"
                   :key="opcao.code"
