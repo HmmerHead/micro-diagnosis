@@ -33,7 +33,7 @@ class PacientTipoAvaliacaoController
         $page = $this->paginator->paginateQuery(
             $pacient->tipoAvaliacoes()
                 ->with('latestRevisao.opcoes')
-                ->latest('id')
+                ->orderByLatestEvaluatedAt()
                 ->getQuery(),
             $request->pagination(),
         );

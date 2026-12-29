@@ -37,7 +37,16 @@ class Pacient extends Model
     /** @return HasOne<PacientTipoAvaliacao, $this> */
     public function latestTipoAvaliacao(): HasOne
     {
-        return $this->hasOne(PacientTipoAvaliacao::class)->latestOfMany();
+        return $this->hasOne(PacientTipoAvaliacao::class)
+            ->orderByDesc(PacientTipoAvaliacaoRevisao::query()
+                ->select('evaluated_at')
+                ->whereColumn(
+                    'pacient_tipo_revisoes.avaliacao_id',
+                    'pacient_tipo_avaliacoes.id',
+                )
+                ->orderByDesc('revision')
+                ->limit(1))
+            ->orderByDesc('pacient_tipo_avaliacoes.id');
     }
 
     protected static function newFactory(): PacientFactory

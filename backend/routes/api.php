@@ -18,25 +18,29 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/auth/logout', [AuthController::class, 'logout']);
             Route::get('/dashboard', DashboardController::class.'@show');
             Route::get('/pacient-tipos', [PacientTipoController::class, 'index']);
+            Route::get('/pacients', [PacientController::class, 'index'])->name('patients.index');
+            Route::post('/pacients', [PacientController::class, 'store'])->name('patients.store');
+            Route::get('/pacients/{pacient}', [PacientController::class, 'show'])->name('patients.show');
+            Route::match(['put', 'patch'], '/pacients/{pacient}', [PacientController::class, 'update'])
+                ->name('patients.update');
+            Route::delete('/pacients/{pacient}', [PacientController::class, 'destroy'])
+                ->name('patients.destroy');
             Route::get(
-                '/patients/{pacient}/tipo-avaliacoes',
+                '/pacients/{pacient}/tipo-avaliacoes',
                 [PacientTipoAvaliacaoController::class, 'index'],
             );
             Route::post(
-                '/patients/{pacient}/tipo-avaliacoes',
+                '/pacients/{pacient}/tipo-avaliacoes',
                 [PacientTipoAvaliacaoController::class, 'store'],
             );
             Route::get(
-                '/patients/{pacient}/tipo-avaliacoes/{avaliacao}',
+                '/pacients/{pacient}/tipo-avaliacoes/{avaliacao}',
                 [PacientTipoAvaliacaoController::class, 'show'],
             );
             Route::post(
-                '/patients/{pacient}/tipo-avaliacoes/{avaliacao}/correcoes',
+                '/pacients/{pacient}/tipo-avaliacoes/{avaliacao}/correcoes',
                 [PacientTipoAvaliacaoController::class, 'correct'],
             );
-            Route::apiResource('pacients', PacientController::class, [
-                'parameters' => ['pacients' => 'pacient'],
-            ]);
         });
     });
 });

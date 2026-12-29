@@ -50,7 +50,7 @@ class PacientTipoAvaliacaoTest extends TestCase
     public function test_a_new_avaliacao_stores_a_complete_combination(): void
     {
         $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes",
             $this->avaliacaoPayload(),
         )
             ->assertCreated()
@@ -69,7 +69,7 @@ class PacientTipoAvaliacaoTest extends TestCase
         $this->createAvaliacao();
 
         $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes",
             $this->avaliacaoPayload('2', '2026-02-10', 'Segunda avaliação.'),
         )
             ->assertCreated()
@@ -79,12 +79,42 @@ class PacientTipoAvaliacaoTest extends TestCase
         $this->assertDatabaseCount('pacient_tipo_revisoes', 2);
     }
 
+    public function test_the_latest_evaluation_is_selected_by_visit_date_after_corrections(): void
+    {
+        $newerId = $this->createAvaliacao('1', '2026-02-10');
+        $olderId = $this->createAvaliacao('2', '2026-01-10');
+
+        $this->getJson("/api/v1/pacients/{$this->pacient->id}")
+            ->assertOk()
+            ->assertJsonPath('tipo_avaliacao_atual.id', $newerId)
+            ->assertJsonPath('tipo_avaliacao_atual.revisao_atual.tipos.0.opcao.code', '1');
+
+        $this->postJson(
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes/{$newerId}/correcoes",
+            [
+                ...$this->avaliacaoPayload('1', '2026-01-01'),
+                'expected_revision' => 1,
+                'correction_reason' => 'A data da visita estava incorreta.',
+            ],
+        )->assertOk();
+
+        $this->getJson("/api/v1/pacients/{$this->pacient->id}")
+            ->assertOk()
+            ->assertJsonPath('tipo_avaliacao_atual.id', $olderId)
+            ->assertJsonPath('tipo_avaliacao_atual.revisao_atual.tipos.0.opcao.code', '2');
+
+        $this->getJson("/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes")
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $olderId)
+            ->assertJsonPath('data.1.id', $newerId);
+    }
+
     public function test_a_correction_replaces_the_visible_revision_without_creating_an_evolution(): void
     {
         $avaliacaoId = $this->createAvaliacao();
 
         $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
             [
                 ...$this->avaliacaoPayload('2', observation: 'Observação corrigida.'),
                 'expected_revision' => 1,
@@ -99,7 +129,7 @@ class PacientTipoAvaliacaoTest extends TestCase
             ->assertJsonCount(2, 'revisoes')
             ->assertJsonPath('revisoes.1.tipos.0.opcao.code', '1');
 
-        $this->getJson("/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes")
+        $this->getJson("/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes")
             ->assertOk()
             ->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.revisao_atual.revision', 2);
@@ -118,14 +148,14 @@ class PacientTipoAvaliacaoTest extends TestCase
         $avaliacaoId = $this->createAvaliacao();
 
         $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
             $this->avaliacaoPayload(),
         )
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['correction_reason']);
 
         $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes",
             [
                 ...$this->avaliacaoPayload(),
                 'expected_revision' => 1,
@@ -139,7 +169,7 @@ class PacientTipoAvaliacaoTest extends TestCase
     public function test_a_stale_correction_is_rejected(): void
     {
         $avaliacaoId = $this->createAvaliacao();
-        $url = "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes";
+        $url = "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}/correcoes";
 
         $this->postJson($url, [
             ...$this->avaliacaoPayload('2', observation: 'Primeira correção.'),
@@ -166,7 +196,7 @@ class PacientTipoAvaliacaoTest extends TestCase
         array_pop($payload['tipos']);
 
         $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes",
             $payload,
         )
             ->assertUnprocessable()
@@ -176,7 +206,7 @@ class PacientTipoAvaliacaoTest extends TestCase
         $payload['tipos'][0]['opcao'] = 'sim';
 
         $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes",
             $payload,
         )
             ->assertUnprocessable()
@@ -190,27 +220,29 @@ class PacientTipoAvaliacaoTest extends TestCase
         $opcao->update(['label' => 'Opção 1 renomeada']);
 
         $this->getJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}",
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes/{$avaliacaoId}",
         )
             ->assertOk()
             ->assertJsonPath('revisao_atual.tipos.0.opcao.label', '1');
 
         $foreign = Pacient::factory()->for(Doctor::factory())->create();
 
-        $this->getJson("/api/v1/patients/{$foreign->id}/tipo-avaliacoes")
+        $this->getJson("/api/v1/pacients/{$foreign->id}/tipo-avaliacoes")
             ->assertNotFound();
         $this->postJson(
-            "/api/v1/patients/{$foreign->id}/tipo-avaliacoes",
+            "/api/v1/pacients/{$foreign->id}/tipo-avaliacoes",
             $this->avaliacaoPayload(),
         )
             ->assertNotFound();
     }
 
-    private function createAvaliacao(): int
-    {
+    private function createAvaliacao(
+        string $tipoA = '1',
+        string $evaluatedAt = '2026-01-10',
+    ): int {
         $response = $this->postJson(
-            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
-            $this->avaliacaoPayload(),
+            "/api/v1/pacients/{$this->pacient->id}/tipo-avaliacoes",
+            $this->avaliacaoPayload($tipoA, $evaluatedAt),
         )->assertCreated();
 
         return (int) $response->json('id');
