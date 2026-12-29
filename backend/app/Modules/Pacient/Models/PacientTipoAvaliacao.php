@@ -39,7 +39,10 @@ class PacientTipoAvaliacao extends Model
             ->latestOfMany('revision');
     }
 
-    /** @param Builder<PacientTipoAvaliacao> $query */
+    /**
+     * @param  Builder<PacientTipoAvaliacao>  $query
+     * @return Builder<PacientTipoAvaliacao>
+     */
     public function scopeOrderByLatestEvaluatedAt(Builder $query): Builder
     {
         return $query
