@@ -1,5 +1,10 @@
 services:
   backend:
+    build:
+      target: test
+    command: >
+      sh -c "composer install --no-interaction --prefer-dist
+      && exec php-fpm"
     volumes:
       - ./backend:/app
       - backend_vendor:/app/vendor

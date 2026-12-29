@@ -143,6 +143,7 @@ Os atalhos principais são:
 | `make nginx-rebuild` | Recompila e recria o Nginx |
 | `make app-rebuild` | Recompila backend e frontend/Nginx |
 | `make frontend-check` | Executa validação e testes do frontend |
+| `make backend-check-fast` | Executa testes e formatação do backend |
 | `make backend-check` | Executa validação e testes do backend |
 | `make check` | Executa as validações completas de backend e frontend |
 
@@ -303,7 +304,19 @@ Para executar somente o backend em uma imagem isolada com SQLite:
 make backend-check
 ```
 
-O estágio de teste gera uma chave descartável e não usa o banco da aplicação.
+Com `make dev` ativo, as verificações reaproveitam o container e as dependências
+do backend. Sem o ambiente ativo, o mesmo comando cria automaticamente um
+container descartável. Durante uma alteração iterativa, use o caminho mais
+rápido:
+
+```sh
+make backend-check-fast
+```
+
+Antes de concluir a alteração, execute `make backend-check` para incluir
+análise estática, PHP Mess Detector e validação da documentação OpenAPI. Os
+checks geram uma chave e um banco SQLite descartáveis, sem usar o banco da
+aplicação.
 
 Pull requests executam automaticamente a pipeline `.github/workflows/pr-quality.yml`.
 Ela roda em paralelo os testes e validadores de qualidade do backend, além do

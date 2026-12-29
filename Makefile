@@ -1,10 +1,28 @@
 COMPOSE := docker compose
 DEV_COMPOSE := docker compose -f compose.yaml -f compose.dev.yaml
-BACKEND_TEST_IMAGE := micro-diagnosis-backend-test
 BACKEND_TEST_DB := /tmp/micro-diagnosis.sqlite
+BACKEND_FAST_CHECKS := composer test && composer format:test
+BACKEND_FULL_CHECKS := php artisan migrate:fresh --force && composer test && composer format:test && composer analyse && composer phpmd && php artisan scramble:analyze
+
+define run_backend_checks
+	@if $(DEV_COMPOSE) ps --status running --services backend | grep -qx backend && \
+		$(DEV_COMPOSE) exec -T backend test -w /app/vendor >/dev/null 2>&1; then \
+		$(DEV_COMPOSE) exec -T \
+			-e DB_CONNECTION=sqlite \
+			-e DB_DATABASE=$(BACKEND_TEST_DB) \
+			backend \
+			sh -eu -c 'composer install --no-interaction --prefer-dist; export APP_KEY="$$(php artisan key:generate --show)"; touch "$$DB_DATABASE"; $(1)'; \
+	else \
+		$(DEV_COMPOSE) run --rm --no-deps --build \
+			-e DB_CONNECTION=sqlite \
+			-e DB_DATABASE=$(BACKEND_TEST_DB) \
+			backend \
+			sh -eu -c 'composer install --no-interaction --prefer-dist; export APP_KEY="$$(php artisan key:generate --show)"; touch "$$DB_DATABASE"; $(1)'; \
+	fi
+endef
 
 .DEFAULT_GOAL := help
-.PHONY: help dev dev-status dev-stop dev-restart dev-logs db-seed stop-dev-frontend frontend-rebuild nginx-rebuild backend-rebuild app-rebuild frontend-check backend-check check
+.PHONY: help dev dev-status dev-stop dev-restart dev-logs db-seed stop-dev-frontend frontend-rebuild nginx-rebuild backend-rebuild app-rebuild frontend-check backend-check-fast backend-check check
 
 help: ## Lista os comandos disponíveis
 	@awk 'BEGIN {FS = ":.*## "; printf "Uso: make <comando>\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -44,13 +62,11 @@ app-rebuild: stop-dev-frontend ## Recompila backend e frontend/Nginx em modo pro
 frontend-check: ## Executa validação e testes completos do frontend
 	$(DEV_COMPOSE) run --rm --build --no-deps frontend npm run check
 
+backend-check-fast: ## Executa testes e validação de formato do backend
+	$(call run_backend_checks,$(BACKEND_FAST_CHECKS))
+
 backend-check: ## Executa validação e testes completos do backend
-	docker build --target test -f Dockerfile.backend -t $(BACKEND_TEST_IMAGE) .
-	docker run --rm \
-		-e DB_CONNECTION=sqlite \
-		-e DB_DATABASE=$(BACKEND_TEST_DB) \
-		$(BACKEND_TEST_IMAGE) \
-		sh -eu -c 'export APP_KEY="$$(php artisan key:generate --show)"; touch "$$DB_DATABASE"; php artisan migrate:fresh --force && composer test && composer format:test && composer analyse && composer phpmd && php artisan scramble:analyze'
+	$(call run_backend_checks,$(BACKEND_FULL_CHECKS))
 
 check: ## Executa todas as validações do backend e frontend
 	$(MAKE) backend-check

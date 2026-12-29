@@ -52,6 +52,13 @@
       "problemMatcher": []
     },
     {
+      "label": "Backend: validar rapidamente",
+      "type": "shell",
+      "command": "make backend-check-fast",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
       "label": "Backend: validar",
       "type": "shell",
       "command": "make backend-check",
