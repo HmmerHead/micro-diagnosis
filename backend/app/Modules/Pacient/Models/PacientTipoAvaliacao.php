@@ -4,6 +4,7 @@ namespace App\Modules\Pacient\Models;
 
 use Database\Factories\PacientTipoAvaliacaoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -36,6 +37,21 @@ class PacientTipoAvaliacao extends Model
     {
         return $this->hasOne(PacientTipoAvaliacaoRevisao::class, 'avaliacao_id')
             ->latestOfMany('revision');
+    }
+
+    /** @param Builder<PacientTipoAvaliacao> $query */
+    public function scopeOrderByLatestEvaluatedAt(Builder $query): Builder
+    {
+        return $query
+            ->orderByDesc(PacientTipoAvaliacaoRevisao::query()
+                ->select('evaluated_at')
+                ->whereColumn(
+                    'pacient_tipo_revisoes.avaliacao_id',
+                    'pacient_tipo_avaliacoes.id',
+                )
+                ->orderByDesc('revision')
+                ->limit(1))
+            ->orderByDesc('pacient_tipo_avaliacoes.id');
     }
 
     protected static function newFactory(): PacientTipoAvaliacaoFactory

@@ -79,6 +79,36 @@ class PacientTipoAvaliacaoTest extends TestCase
         $this->assertDatabaseCount('pacient_tipo_revisoes', 2);
     }
 
+    public function test_the_latest_evaluation_is_selected_by_visit_date_after_corrections(): void
+    {
+        $newerId = $this->createAvaliacao('1', '2026-02-10');
+        $olderId = $this->createAvaliacao('2', '2026-01-10');
+
+        $this->getJson("/api/v1/patients/{$this->pacient->id}")
+            ->assertOk()
+            ->assertJsonPath('tipo_avaliacao_atual.id', $newerId)
+            ->assertJsonPath('tipo_avaliacao_atual.revisao_atual.tipos.0.opcao.code', '1');
+
+        $this->postJson(
+            "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes/{$newerId}/correcoes",
+            [
+                ...$this->avaliacaoPayload('1', '2026-01-01'),
+                'expected_revision' => 1,
+                'correction_reason' => 'A data da visita estava incorreta.',
+            ],
+        )->assertOk();
+
+        $this->getJson("/api/v1/patients/{$this->pacient->id}")
+            ->assertOk()
+            ->assertJsonPath('tipo_avaliacao_atual.id', $olderId)
+            ->assertJsonPath('tipo_avaliacao_atual.revisao_atual.tipos.0.opcao.code', '2');
+
+        $this->getJson("/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes")
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $olderId)
+            ->assertJsonPath('data.1.id', $newerId);
+    }
+
     public function test_a_correction_replaces_the_visible_revision_without_creating_an_evolution(): void
     {
         $avaliacaoId = $this->createAvaliacao();
@@ -206,11 +236,13 @@ class PacientTipoAvaliacaoTest extends TestCase
             ->assertNotFound();
     }
 
-    private function createAvaliacao(): int
-    {
+    private function createAvaliacao(
+        string $tipoA = '1',
+        string $evaluatedAt = '2026-01-10',
+    ): int {
         $response = $this->postJson(
             "/api/v1/patients/{$this->pacient->id}/tipo-avaliacoes",
-            $this->avaliacaoPayload(),
+            $this->avaliacaoPayload($tipoA, $evaluatedAt),
         )->assertCreated();
 
         return (int) $response->json('id');
