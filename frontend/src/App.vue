@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import DashboardPanel from './components/DashboardPanel.vue'
 import LoginForm from './components/LoginForm.vue'
-import PacientManager from './components/PacientManager.vue'
+import PacientManager from './components/pacient/PacientManager.vue'
 import ThemeSelector from './components/ThemeSelector.vue'
 
 type View = 'dashboard' | 'pacients'
