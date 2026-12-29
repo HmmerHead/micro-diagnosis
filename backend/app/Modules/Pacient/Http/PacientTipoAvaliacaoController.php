@@ -95,6 +95,7 @@ class PacientTipoAvaliacaoController
         /** @var array{
          *     evaluated_at: string,
          *     observation?: string|null,
+         *     expected_revision: int,
          *     correction_reason: string,
          *     tipos: list<array{tipo: string, opcao: string}>
          * } $attributes

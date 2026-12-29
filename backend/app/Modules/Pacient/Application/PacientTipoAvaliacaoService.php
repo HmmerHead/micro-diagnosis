@@ -42,6 +42,7 @@ class PacientTipoAvaliacaoService
      * @param  array{
      *     evaluated_at: string,
      *     observation?: string|null,
+     *     expected_revision: int,
      *     correction_reason: string,
      *     tipos: list<array{tipo: string, opcao: string}>
      * }  $attributes
@@ -59,6 +60,12 @@ class PacientTipoAvaliacaoService
                 ->with('opcoes')
                 ->orderByDesc('revision')
                 ->firstOrFail();
+
+            if ($latest->revision !== $attributes['expected_revision']) {
+                throw ValidationException::withMessages([
+                    'expected_revision' => 'Esta avaliação foi alterada por outra correção. Reabra a avaliação antes de tentar novamente.',
+                ]);
+            }
 
             $selections = $this->resolveSelections($attributes['tipos']);
             $evaluatedAt = $this->evaluatedAt($attributes['evaluated_at']);
