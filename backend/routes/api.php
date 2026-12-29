@@ -18,6 +18,11 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/auth/logout', [AuthController::class, 'logout']);
             Route::get('/dashboard', DashboardController::class.'@show');
             Route::get('/pacient-tipos', [PacientTipoController::class, 'index']);
+            Route::get('/patients', [PacientController::class, 'index']);
+            Route::post('/patients', [PacientController::class, 'store']);
+            Route::get('/patients/{pacient}', [PacientController::class, 'show']);
+            Route::match(['put', 'patch'], '/patients/{pacient}', [PacientController::class, 'update']);
+            Route::delete('/patients/{pacient}', [PacientController::class, 'destroy']);
             Route::get(
                 '/patients/{pacient}/tipo-avaliacoes',
                 [PacientTipoAvaliacaoController::class, 'index'],
