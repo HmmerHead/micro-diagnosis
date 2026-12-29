@@ -436,7 +436,7 @@ it('renders a dynamic initial evaluation in the patient form', async () => {
 })
 
 it('requires an explicit result for every initial evaluation category', async () => {
-  const fetchMock = vi.fn(async (url: string) =>
+  const fetchMock = vi.fn(async (url: string, _options?: RequestInit) =>
     response(url === '/api/v1/pacient-tipos' ? tipos : firstPage),
   )
   vi.stubGlobal('fetch', fetchMock)
